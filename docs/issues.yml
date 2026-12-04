@@ -32,8 +32,6 @@ milestones:
               - actionlint .github/workflows/rust-quality.yml
               - actionlint .github/workflows/tauri-build.yml
 
-  - name: Analysis tools
-    epics:
       - id: RDO-TOOLS-001
         status: open
         title: Add machete, semver-checks, mutants, and Miri
