@@ -31,3 +31,40 @@ milestones:
             verification:
               - actionlint .github/workflows/rust-quality.yml
               - actionlint .github/workflows/tauri-build.yml
+
+  - name: Analysis tools
+    epics:
+      - id: RDO-TOOLS-001
+        status: open
+        title: Add machete, semver-checks, mutants, and Miri
+        decision: >-
+          In the context of a Rust caller, facing tools the guardrails now
+          name, we decided reusable jobs for those tools, to achieve one
+          pin a caller can require, accepting that mutation and Miri stay
+          scheduled or scoped so the pull-request job stays short.
+        overview:
+          problem: >-
+            rust-quality does not run cargo-machete, cargo-semver-checks,
+            cargo-mutants, or Miri. The guardrails now cite those tools.
+          goal: >-
+            Callers can require the pull-request tools and schedule the
+            long ones.
+        acceptance_criteria:
+          - cargo-machete runs on a pull request (RUST-BUILD-003)
+          - cargo-semver-checks runs for a public crate (RUST-API-001)
+          - cargo-mutants is scheduled and cites mutation_score_min (RUST-TEST-004)
+          - Miri is scoped to unsafe modules (RUST-SEC-005)
+        guardrail_refs:
+          - RUST-BUILD-003
+          - RUST-API-001
+          - RUST-TEST-004
+          - RUST-SEC-005
+        tasks:
+          - id: RDO-TOOLS-001-T1
+            status: open
+            title: Add the four jobs
+            instructions:
+              files:
+                - .github/workflows/rust-quality.yml
+            verification:
+              - actionlint .github/workflows/rust-quality.yml
