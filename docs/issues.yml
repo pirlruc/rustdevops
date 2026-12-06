@@ -66,3 +66,80 @@ milestones:
                 - .github/workflows/rust-quality.yml
             verification:
               - actionlint .github/workflows/rust-quality.yml
+
+  - name: Wave 6
+    epics:
+      - id: RDO-CMN-001
+        status: open
+        title: Adopt commondevops v6.18.1 and ops-repo-ci Wave 6 gates
+        decision: >-
+          In the context of rustdevops self-CI and scheduled security checks,
+          facing commondevops v6.10.0 pins that predate the Wave 6 workflow
+          policy and schedule liveness gates, we decided to pin all
+          commondevops callers to v6.18.1
+          (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) and enable
+          check_schedule_liveness and check_workflow_policy on ops-repo-ci,
+          to achieve one pinned commondevops revision (CI-034) with automated
+          checks for top-level permissions, reusable concurrency groups, and
+          schedule liveness, accepting two additional lightweight jobs in
+          self-CI runs.
+        overview:
+          problem: >-
+            .github/workflows/ci.yml and .github/workflows/security.yml pin
+            https://github.com/pirlruc/commondevops/tree/v6.10.0
+            (a2af891c6d05fe2790bc5ddf761252c95185ce5f) and do not enable the
+            Wave 6 check_schedule_liveness or check_workflow_policy inputs
+            added in https://github.com/pirlruc/commondevops/tree/v6.18.1.
+          goal: >-
+            Every commondevops reusable call and literal scripts_ref in
+            rustdevops pins v6.18.1
+            (ec89d06dd7e22d3908717804a2fa2fe3d029bd31), and ops-repo-ci
+            enforces workflow policy (CI-025, CI-058) and monitors the weekly
+            security.yml schedule (CI-029) with job-level actions: read
+            (CI-031).
+        acceptance_criteria:
+          - Every pirlruc/commondevops reusable call and literal scripts_ref pins v6.18.1 (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) (CI-034)
+          - "ci.yml and security.yml enable check_schedule_liveness and check_workflow_policy on ops-repo-ci and retain job-level actions: read (CI-025, CI-029, CI-031, CI-058)"
+          - docs/ai-agent-handoff.md and docs/workflows.md reflect the v6.18.1 pin and enabled ops-repo-ci gates
+          - sh scripts/check-ci-local.sh passes
+        guardrail_refs:
+          - CI-034
+          - CI-025
+          - CI-029
+          - CI-031
+          - CI-058
+        tasks:
+          - id: RDO-CMN-001-T1
+            status: open
+            title: Pin commondevops callers and scripts_ref to v6.18.1
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/security.yml
+                - docs/ai-agent-handoff.md
+            verification:
+              - actionlint .github/workflows/ci.yml .github/workflows/security.yml
+              - "! rg -n 'pirlruc/commondevops/\\.github/workflows/' .github/workflows | rg -v 'ec89d06dd7e22d3908717804a2fa2fe3d029bd31'"
+              - "! rg -n 'scripts_ref:' .github/workflows | rg -v 'ec89d06dd7e22d3908717804a2fa2fe3d029bd31'"
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - CI-034
+          - id: RDO-CMN-001-T2
+            status: open
+            title: Enable ops-repo-ci schedule liveness and workflow policy checks
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/security.yml
+                - docs/workflows.md
+            verification:
+              - actionlint .github/workflows/ci.yml .github/workflows/security.yml
+              - "grep -q 'check_schedule_liveness: true' .github/workflows/ci.yml && grep -q 'check_schedule_liveness: true' .github/workflows/security.yml"
+              - "grep -q 'check_workflow_policy: true' .github/workflows/ci.yml && grep -q 'check_workflow_policy: true' .github/workflows/security.yml"
+              - "grep -q 'actions: read' .github/workflows/ci.yml && grep -q 'actions: read' .github/workflows/security.yml"
+              - sh scripts/check-ci-local.sh
+            guardrail_refs:
+              - CI-025
+              - CI-029
+              - CI-031
+              - CI-058

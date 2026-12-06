@@ -28,3 +28,5 @@ milestones:
     description: Foundation work
   - name: Phase 2 — Modernization
     description: Remaining modernization gaps
+  - name: Wave 6
+    description: Adopt commondevops v6.18.1 pin and ops-repo-ci policy and liveness checks
