@@ -387,7 +387,7 @@ milestones:
           - sh scripts/check-ci-local.sh
 
       - id: RDO-REQUIRED-001
-        status: open
+        status: done
         title: Block a merge on every failed job
         decision: >-
           In the context of the default branch, facing required checks that
@@ -415,7 +415,7 @@ milestones:
           verification:
           - sh scripts/check-ci-local.sh
         - id: RDO-REQUIRED-001-T2
-          status: open
+          status: done
           title: Require the check in the default-branch ruleset
           instructions:
             files:
