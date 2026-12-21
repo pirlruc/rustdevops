@@ -340,7 +340,7 @@ milestones:
             Each release has a harness run.
         acceptance_criteria:
         - The harness stops when a reusable workflow has no case
-        - tauri-build has a failing call only, because this repository has no Tauri application
+        - tauri-build has a passing call since RDO-TAURITEST-001
         guardrail_refs:
         - CI-034
         - CI-035
@@ -422,3 +422,35 @@ milestones:
             - docs/ai-agent-handoff.md
           verification:
           - A draft pull request with a failing job cannot merge
+      - id: RDO-TAURITEST-001
+        status: done
+        title: Test tauri-build with a stand-in application
+        decision: >-
+          In the context of a workflow that no job of this repository runs,
+          facing a repository without a Tauri application, we decided to add a
+          small package that answers to the Tauri command and writes the
+          bundle files, to achieve a passing call in the harness and a weekly
+          signed call, accepting that a real bundle is still tested by hand.
+        overview:
+          problem: >-
+            The harness has a failing call only. A fault in the setup of Node,
+            Rust, or the upload, and in a signed build without the npm cache,
+            appears first in a caller.
+          goal: >-
+            tauri-build runs to the end in this repository.
+        acceptance_criteria:
+        - The harness has a passing call
+        - 'The weekly run has a call with signing: true'
+        guardrail_refs:
+        - CI-035
+        tasks:
+        - id: RDO-TAURITEST-001-T1
+          status: done
+          title: Add the fixture and the calls
+          instructions:
+            files:
+            - fixtures/tauri/tauri.js
+            - fixtures/harness/cases.yml
+            - .github/workflows/weekly.yml
+          verification:
+          - caller_harness.py push ends with a green verdict
