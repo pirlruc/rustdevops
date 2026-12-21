@@ -39,10 +39,9 @@ on:
         default: false
         required: false
       devops_ref:
-        description: Commit or tag of this repo matching the uses pin (CI-034)
+        description: Commit or tag of this repo matching the uses pin (CI-034). A branch name fails
         type: string
-        default: ""
-        required: false
+        required: true
     secrets:
       TAURI_SIGNING_PRIVATE_KEY:
         description: Updater signing key. Required when signing is true.
@@ -69,14 +68,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require devops_ref for cross-repo callers
+      - name: Require devops_ref
         env:
           REF: ${{ inputs.devops_ref }}
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [ "${REPO}" != "pirlruc/rustdevops" ] && [ -z "${REF}" ]; then
-            echo "CI-034: pass devops_ref equal to the uses pin" >&2
+          if [[ ! "${REF}" =~ ^([0-9a-f]{40}|v?[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "CI-034: devops_ref must be the commit or the tag of the uses pin" >&2
             exit 1
           fi
 
@@ -108,7 +106,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: pirlruc/rustdevops
-          ref: ${{ inputs.devops_ref || github.sha }}
+          ref: ${{ inputs.devops_ref }}
           path: .rustdevops
           persist-credentials: false
           sparse-checkout: scripts

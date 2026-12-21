@@ -72,6 +72,11 @@ echo "==> shfmt"
 run_tool zizmor --min-severity=low -c .github/config/zizmor.yml .github/workflows
 run_tool gitleaks detect --no-git --source . --redact
 
+echo "==> semgrep"
+uv venv -q --python 3.13 --allow-existing "${TOOLS}/sast"
+uv pip install -q --python "${TOOLS}/sast/bin/python" --no-deps --require-hashes -r "${TOOLS}/scripts/requirements.txt"
+PATH="${TOOLS}/sast/bin:${PATH}" semgrep scan --metrics=off --config p/default --error --quiet .
+
 uv venv -q --python 3.13 --allow-existing .venv
 uv pip install -q --python .venv/bin/python --require-hashes -r "${TOOLS}/scripts/scaffold-requirements.txt"
 
