@@ -6,7 +6,7 @@ Reusable Rust quality and Tauri Linux bundle workflows. Callers pin a commit or 
 
 | Item | Value |
 |------|-------|
-| Published tag | 1.4.0 (`c537167f387935c9d4aea70fe8337e0793e93589`). 1.5.0 follows with this change |
+| Published tag | 1.5.0 (`f3198820523d390e1830d4290571a7c4c59747d1`) |
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
 | commondevops | v6.23.0 (`2fe57b6a983d618da9560966d8f31cb88e3e1537`) |
@@ -40,6 +40,8 @@ Dependabot clones the private submodules with `DEPENDABOT_GITHUB_TOKEN` through 
 A caller must grant every permission that the called workflow requests (CI-028, CI-031). With one missing, the run fails at startup with no jobs.
 
 The `ci-lint` and `ci-supply-chain` images are private packages that this repository cannot pull, so CI passes the public runner image. `devops-security-orchestrator` has no image input, so `security.yml` calls its parts.
+
+Run `issues-sync.py` right after a merge that marks a task as done. The scaffold job on `main` fails while a done item is still open on GitHub. Rerun the job after the sync.
 
 The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaffold check and keeps old values. Restore the file after a sync.
 
