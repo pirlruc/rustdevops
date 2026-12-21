@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The CI of this repository uses the default `ci-lint` and `ci-supply-chain` images, and `security.yml` calls `devops-security-orchestrator`. The reusable workflows do not change.
+
 ## [1.5.0] - 2026-12-21
 
 ### Added

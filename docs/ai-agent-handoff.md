@@ -39,7 +39,7 @@ Dependabot clones the private submodules with `DEPENDABOT_GITHUB_TOKEN` through 
 
 A caller must grant every permission that the called workflow requests (CI-028, CI-031). With one missing, the run fails at startup with no jobs.
 
-The `ci-lint` and `ci-supply-chain` images are private packages that this repository cannot pull, so CI passes the public runner image. `devops-security-orchestrator` has no image input, so `security.yml` calls its parts.
+The `ci-lint` and `ci-supply-chain` images are private packages. This repository has read access in the settings of each package. Without it, the container jobs stop with `manifest unknown`. `ops-repo-ci` needs `mount_runner_git: true` with them, or gitleaks fails because the image has no git. Scorecard fails in a `security.yml` run on a feature branch, because it supports only `main`.
 
 Run `issues-sync.py` right after a merge that marks a task as done. The scaffold job on `main` fails while a done item is still open on GitHub. Rerun the job after the sync.
 
