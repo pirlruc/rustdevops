@@ -4,14 +4,34 @@ on:
   workflow_call:
     inputs:
       working_directory:
-        description: Directory that contains Cargo.toml
+        description: Directory that contains Cargo.toml. Every workspace member is checked
         type: string
         default: .
+        required: false
+      toolchain:
+        description: Toolchain for a caller without a rust-toolchain file. The file wins (RUST-BUILD-001)
+        type: string
+        default: "1.89.0"
         required: false
       coverage_lines:
         description: Minimum line coverage for cargo-llvm-cov
         type: number
         default: 95
+        required: false
+      run_machete:
+        description: Fail on unused dependencies (RUST-BUILD-003)
+        type: boolean
+        default: false
+        required: false
+      run_semver_checks:
+        description: Fail on a public API break without a major version (RUST-API-001). For a library crate
+        type: boolean
+        default: false
+        required: false
+      semver_baseline:
+        description: Tag or commit of the previous release. Empty compares with crates.io
+        type: string
+        default: ""
         required: false
       devops_ref:
         description: Commit or tag of this repo matching the uses pin (CI-034)
@@ -20,7 +40,7 @@ on:
         required: false
     secrets:
       checkout_token:
-        description: Optional token when this repository is private
+        description: Optional token that can read the caller repository
         required: false
 
 permissions: {}
@@ -37,13 +57,18 @@ jobs:
       contents: read
     defaults:
       run:
+        shell: bash
         working-directory: ${{ inputs.working_directory }}
+    env:
+      GATE: ${{ github.workspace }}/.rustdevops/scripts/rust-gate.sh
     steps:
       - name: Check out the caller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.checkout_token || github.token }}
           persist-credentials: false
+          # The API check reads the previous release from the history.
+          fetch-depth: ${{ !inputs.run_semver_checks && 1 || 0 }}
 
       - name: Require devops_ref for cross-repo callers
         env:
@@ -56,31 +81,54 @@ jobs:
             exit 1
           fi
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # 1.89.0
+      - name: Check out the rustdevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          toolchain: 1.89.0
-          components: rustfmt, clippy, llvm-tools-preview
+          repository: pirlruc/rustdevops
+          ref: ${{ inputs.devops_ref || github.sha }}
+          path: .rustdevops
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Set up Rust
+        env:
+          RUST_TOOLCHAIN: ${{ inputs.toolchain }}
+        run: bash "${GATE}" toolchain
 
       - name: Install cargo tools
+        env:
+          MACHETE: ${{ inputs.run_machete }}
+          SEMVER: ${{ inputs.run_semver_checks }}
         run: |
-          cargo install cargo-llvm-cov --version 0.6.16 --locked
-          cargo install cargo-audit --version 0.23.0 --locked
-          cargo install cargo-deny --version 0.21.0 --locked
+          set -euo pipefail
+          tools=(cargo-llvm-cov cargo-audit cargo-deny)
+          if [ "${MACHETE}" = "true" ]; then tools+=(cargo-machete); fi
+          if [ "${SEMVER}" = "true" ]; then tools+=(cargo-semver-checks); fi
+          bash "${GITHUB_WORKSPACE}/.rustdevops/scripts/install-cargo-tools.sh" "${tools[@]}"
 
       - name: Format
-        run: cargo fmt --check
+        run: bash "${GATE}" fmt
 
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: bash "${GATE}" clippy
 
       - name: Test with coverage
         env:
-          LINES: ${{ inputs.coverage_lines }}
-        run: cargo llvm-cov --fail-under-lines "${LINES}"
+          COVERAGE_LINES: ${{ inputs.coverage_lines }}
+        run: bash "${GATE}" coverage
 
       - name: Audit
-        run: cargo audit
+        run: bash "${GATE}" audit
 
       - name: Deny
-        run: cargo deny check
+        run: bash "${GATE}" deny
+
+      - name: Unused dependencies
+        if: inputs.run_machete
+        run: bash "${GATE}" machete
+
+      - name: Public API
+        if: inputs.run_semver_checks
+        env:
+          SEMVER_BASELINE: ${{ inputs.semver_baseline }}
+        run: bash "${GATE}" semver

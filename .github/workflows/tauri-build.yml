@@ -13,13 +13,28 @@ on:
         type: string
         default: deb
         required: false
+      bundle_path:
+        description: Bundle directory below frontend_directory. A Cargo workspace has it in the target directory of the workspace
+        type: string
+        default: src-tauri/target/release/bundle
+        required: false
+      artifact_name:
+        description: Name of the uploaded artifact. Parallel calls need different names
+        type: string
+        default: tauri-linux
+        required: false
+      toolchain:
+        description: Toolchain for a caller without a rust-toolchain file. The file wins (RUST-BUILD-001)
+        type: string
+        default: "1.89.0"
+        required: false
       node_version:
         description: Node version
         type: string
         default: "24"
         required: false
       signing:
-        description: Require TAURI_SIGNING_PRIVATE_KEY
+        description: Require TAURI_SIGNING_PRIVATE_KEY. When false, the build does not receive the key
         type: boolean
         default: false
         required: false
@@ -39,7 +54,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: tauri-build-${{ github.workflow }}-${{ github.ref }}-${{ inputs.frontend_directory }}-${{ inputs.bundles }}
+  group: tauri-build-${{ github.workflow }}-${{ github.ref }}-${{ inputs.frontend_directory }}-${{ inputs.artifact_name }}
   cancel-in-progress: true
 
 jobs:
@@ -83,16 +98,26 @@ jobs:
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node_version }}
           cache: npm
           cache-dependency-path: ${{ inputs.frontend_directory }}/package-lock.json
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # 1.89.0
+      - name: Check out the rustdevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          toolchain: 1.89.0
+          repository: pirlruc/rustdevops
+          ref: ${{ inputs.devops_ref || github.sha }}
+          path: .rustdevops
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Set up Rust
+        working-directory: ${{ inputs.frontend_directory }}
+        env:
+          RUST_TOOLCHAIN: ${{ inputs.toolchain }}
+        run: bash "${GITHUB_WORKSPACE}/.rustdevops/scripts/rust-gate.sh" toolchain
 
       - name: Install frontend dependencies
         working-directory: ${{ inputs.frontend_directory }}
@@ -102,13 +127,20 @@ jobs:
         working-directory: ${{ inputs.frontend_directory }}
         env:
           BUNDLES: ${{ inputs.bundles }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npm run tauri build -- --bundles "${BUNDLES}"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.signing && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.signing && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: npm run tauri build -- --bundles "${BUNDLES}" -- --locked
+
+      - name: Require every requested bundle
+        env:
+          BUNDLES: ${{ inputs.bundles }}
+          BUNDLE_DIR: ${{ inputs.frontend_directory }}/${{ inputs.bundle_path }}
+        run: bash .rustdevops/scripts/check-bundles.sh "${BUNDLE_DIR}" "${BUNDLES}"
 
       - name: Upload the bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tauri-linux
-          path: ${{ inputs.frontend_directory }}/src-tauri/target/release/bundle
+          name: ${{ inputs.artifact_name }}
+          path: ${{ inputs.frontend_directory }}/${{ inputs.bundle_path }}
+          if-no-files-found: error
           retention-days: 14

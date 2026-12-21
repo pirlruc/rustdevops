@@ -32,7 +32,7 @@ jobs:
     uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
     with:
       scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
-      shell_scripts: scripts/*.sh
+      shell_scripts: scripts/*.sh scripts/test/*.sh
       # The default ci-lint image is a private package that this repository
       # cannot pull. The public runner image installs the same pinned tools.
       container_image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:dff4ec57d90046a7283aafc314298380be82bfeccb9ad0f1b36c4ebe74aabe78
@@ -80,4 +80,28 @@ jobs:
     # Local reusable workflow. GitHub requires ./ for workflow_call.
     uses: ./.github/workflows/rust-quality.yml # zizmor: ignore[self-repository]
     with:
-      working_directory: fixtures/smoke
+      working_directory: fixtures/workspace
+      run_machete: true
+
+  # Each gate must fail on an injected fault (CI-035).
+  gate-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain and the cargo tools
+        env:
+          RUST_TOOLCHAIN: 1.89.0
+        run: |
+          set -euo pipefail
+          bash scripts/rust-gate.sh toolchain
+          bash scripts/install-cargo-tools.sh cargo-llvm-cov cargo-audit cargo-deny cargo-machete cargo-semver-checks
+      - name: Run the tests
+        run: |
+          set -euo pipefail
+          bash scripts/test/check-bundles.test.sh
+          bash scripts/test/rust-gate.test.sh

@@ -10,7 +10,6 @@ Reusable Rust quality and Tauri Linux bundle workflows. Callers pin a commit or 
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
 | commondevops | v6.23.0 (`2fe57b6a983d618da9560966d8f31cb88e3e1537`) |
-| Toolchain action | `dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca` |
 
 ## Commands
 
@@ -22,9 +21,15 @@ It needs Docker, git, npm, and uv, and it fails when one is missing. The policy 
 
 ## Known pitfalls
 
-`cargo install` of llvm-cov, audit, and deny is pinned by version and runs on the GitHub runner. Windows, macOS, and updater signing stay inputs on `tauri-build`. The quality and Tauri workflows use rustc 1.89. cargo-audit is 0.23.0 and cargo-deny is 0.21.0. cargo-deny 0.18 cannot parse current advisory-db entries such as RUSTSEC-2026-0245. cargo-deny 0.22 needs rustc 1.95. 0.21.2 cannot parse current advisory-db entries such as RUSTSEC-2026-0245. `rusqlite` 0.41, which bundles the patched SQLite, needs 1.89.
+`scripts/install-cargo-tools.sh` pins the cargo tools by version and checksum. Dependabot does not see them. Change both values together, 7 days or more after the release (SC-DEP-006). An old cargo-deny stops when the advisory database gets a new field, so keep it current.
 
-`tauri-build` 1.0.1 installs `libxdo-dev`. Without it the Linux bundle fails with `cannot find -lxdo`. The workflow is `workflow_call` only. This repo has no Tauri app, so a `workflow_dispatch` smoke would fail at `npm ci`. The upload-artifact pin in that file is v7 and shipped in 1.2.0.
+cargo-semver-checks 0.52 needs rustc 1.93, so `rust-gate.sh` gives it a separate toolchain and a fresh target directory.
+
+`cargo llvm-cov report` as a second step leaves out the workspace members. `rust-gate.sh` reads one JSON report.
+
+The tests are in `scripts/test/`. A new gate needs a clean case and a fault in `rust-gate.test.sh`. The default toolchain is 1.89.0 because `rusqlite` 0.41, which bundles the patched SQLite, needs it.
+
+`tauri-build` 1.0.1 installs `libxdo-dev`. Without it the Linux bundle fails with `cannot find -lxdo`. The workflow is `workflow_call` only. This repo has no Tauri app, so a `workflow_dispatch` smoke would fail at `npm ci`. Test a change in Docker with a real Tauri project.
 
 Dependabot clones the private submodules with `DEPENDABOT_GITHUB_TOKEN` through the `github-private` registry (CI-056).
 
