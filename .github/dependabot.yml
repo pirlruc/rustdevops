@@ -17,6 +17,12 @@ updates:
     multi-ecosystem-group: all-dependencies
     cooldown:
       default-days: 7
+  - package-ecosystem: cargo
+    directories: ["/fixtures/*"]
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
+    cooldown:
+      default-days: 7
   - package-ecosystem: gitsubmodule
     directory: /
     patterns: ["*"]

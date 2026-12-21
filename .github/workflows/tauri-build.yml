@@ -39,7 +39,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: tauri-build-${{ github.workflow }}-${{ github.ref }}
+  group: tauri-build-${{ github.workflow }}-${{ github.ref }}-${{ inputs.frontend_directory }}-${{ inputs.bundles }}
   cancel-in-progress: true
 
 jobs:

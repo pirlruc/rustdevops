@@ -4,13 +4,21 @@ The Rust toolchain is 1.89.0 in `rust-quality.yml` and `tauri-build.yml`.
 
 ## ci.yml
 
-| Job | Reusable |
+Runs on pull request and on push to `main`.
+
+| Job | What it runs |
 | --- | --- |
-| infra-lint | `common-infra-lint` |
-| pins | `common-pins-verify` |
-| docs | `common-doc-verify` with `run_hygiene: true` |
-| secrets-sast | `common-secrets-sast` |
-| scorecard | `common-scorecard` (advisory) |
+| pins | `common-pins-verify`. Needs no token, so Dependabot pull requests get it too |
+| ops | `ops-repo-ci`: infra lint, docs, secrets and SAST, Scorecard (advisory), ignore dates, schedule liveness (advisory), workflow policy |
+| suppressions | `common-suppression-diff` |
+| scaffold | `common-scaffold-verify` |
+| codeql | `common-codeql` for Rust and Actions |
+| smoke | `rust-quality.yml` on `fixtures/smoke` |
+
+## security.yml
+
+Every Friday, `devops-security-orchestrator` scans secrets, code, dependencies, and token expiry.
+This repository publishes no image, so no image is scanned.
 
 ## rust-quality.yml
 

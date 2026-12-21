@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Self-CI and the weekly security run pin commondevops v6.23.0. CI also checks suppressions, the issue manifest, workflow policy, and CodeQL.
+- `docs/guardrails` and `.github/scaffold` are 1.23.0.
+- `scripts/check-ci-local.sh` runs every local check and fails when a tool is missing. `scripts/check-ci-docker.sh` is gone (CI-008).
+- Dependabot also updates the fixtures.
+
+### Fixed
+
+- Two calls in one workflow no longer cancel each other when they work on different directories (CI-058).
+
 ## [1.3.0] - 2026-11-24
 
 ### Added

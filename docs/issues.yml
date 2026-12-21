@@ -70,14 +70,14 @@ milestones:
   - name: Wave 6
     epics:
       - id: RDO-CMN-001
-        status: open
-        title: Adopt commondevops v6.18.1 and ops-repo-ci Wave 6 gates
+        status: done
+        title: Adopt commondevops v6.23.0 and ops-repo-ci Wave 6 gates
         decision: >-
           In the context of rustdevops self-CI and scheduled security checks,
           facing commondevops v6.10.0 pins that predate the Wave 6 workflow
           policy and schedule liveness gates, we decided to pin all
-          commondevops callers to v6.18.1
-          (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) and enable
+          commondevops callers to v6.23.0
+          (2fe57b6a983d618da9560966d8f31cb88e3e1537) and enable
           check_schedule_liveness and check_workflow_policy on ops-repo-ci,
           to achieve one pinned commondevops revision (CI-034) with automated
           checks for top-level permissions, reusable concurrency groups, and
@@ -89,18 +89,18 @@ milestones:
             https://github.com/pirlruc/commondevops/tree/v6.10.0
             (a2af891c6d05fe2790bc5ddf761252c95185ce5f) and do not enable the
             Wave 6 check_schedule_liveness or check_workflow_policy inputs
-            added in https://github.com/pirlruc/commondevops/tree/v6.18.1.
+            added in https://github.com/pirlruc/commondevops/tree/v6.23.0.
           goal: >-
             Every commondevops reusable call and literal scripts_ref in
-            rustdevops pins v6.18.1
-            (ec89d06dd7e22d3908717804a2fa2fe3d029bd31), and ops-repo-ci
+            rustdevops pins v6.23.0
+            (2fe57b6a983d618da9560966d8f31cb88e3e1537), and ops-repo-ci
             enforces workflow policy (CI-025, CI-058) and monitors the weekly
             security.yml schedule (CI-029) with job-level actions: read
             (CI-031).
         acceptance_criteria:
-          - Every pirlruc/commondevops reusable call and literal scripts_ref pins v6.18.1 (ec89d06dd7e22d3908717804a2fa2fe3d029bd31) (CI-034)
-          - "ci.yml and security.yml enable check_schedule_liveness and check_workflow_policy on ops-repo-ci and retain job-level actions: read (CI-025, CI-029, CI-031, CI-058)"
-          - docs/ai-agent-handoff.md and docs/workflows.md reflect the v6.18.1 pin and enabled ops-repo-ci gates
+          - Every pirlruc/commondevops reusable call and literal scripts_ref pins v6.23.0 (2fe57b6a983d618da9560966d8f31cb88e3e1537) (CI-034)
+          - "ci.yml enables check_schedule_liveness and check_workflow_policy on ops-repo-ci, security.yml calls devops-security-orchestrator, and both retain job-level actions: read (CI-025, CI-029, CI-031, CI-058)"
+          - docs/ai-agent-handoff.md and docs/workflows.md reflect the v6.23.0 pin and enabled ops-repo-ci gates
           - sh scripts/check-ci-local.sh passes
         guardrail_refs:
           - CI-034
@@ -110,8 +110,8 @@ milestones:
           - CI-058
         tasks:
           - id: RDO-CMN-001-T1
-            status: open
-            title: Pin commondevops callers and scripts_ref to v6.18.1
+            status: done
+            title: Pin commondevops callers and scripts_ref to v6.23.0
             instructions:
               files:
                 - .github/workflows/ci.yml
@@ -119,13 +119,13 @@ milestones:
                 - docs/ai-agent-handoff.md
             verification:
               - actionlint .github/workflows/ci.yml .github/workflows/security.yml
-              - "! rg -n 'pirlruc/commondevops/\\.github/workflows/' .github/workflows | rg -v 'ec89d06dd7e22d3908717804a2fa2fe3d029bd31'"
-              - "! rg -n 'scripts_ref:' .github/workflows | rg -v 'ec89d06dd7e22d3908717804a2fa2fe3d029bd31'"
+              - "! rg -n 'pirlruc/commondevops/\\.github/workflows/' .github/workflows | rg -v '2fe57b6a983d618da9560966d8f31cb88e3e1537'"
+              - "! rg -n 'scripts_ref:' .github/workflows | rg -v '2fe57b6a983d618da9560966d8f31cb88e3e1537'"
               - sh scripts/check-ci-local.sh
             guardrail_refs:
               - CI-034
           - id: RDO-CMN-001-T2
-            status: open
+            status: done
             title: Enable ops-repo-ci schedule liveness and workflow policy checks
             instructions:
               files:
@@ -134,8 +134,8 @@ milestones:
                 - docs/workflows.md
             verification:
               - actionlint .github/workflows/ci.yml .github/workflows/security.yml
-              - "grep -q 'check_schedule_liveness: true' .github/workflows/ci.yml && grep -q 'check_schedule_liveness: true' .github/workflows/security.yml"
-              - "grep -q 'check_workflow_policy: true' .github/workflows/ci.yml && grep -q 'check_workflow_policy: true' .github/workflows/security.yml"
+              - "grep -q 'check_schedule_liveness: true' .github/workflows/ci.yml"
+              - "grep -q 'check_workflow_policy: true' .github/workflows/ci.yml"
               - "grep -q 'actions: read' .github/workflows/ci.yml && grep -q 'actions: read' .github/workflows/security.yml"
               - sh scripts/check-ci-local.sh
             guardrail_refs:
@@ -143,3 +143,56 @@ milestones:
               - CI-029
               - CI-031
               - CI-058
+
+      - id: RDO-GATE-001
+        status: open
+        title: "Close the gaps in the Rust and Tauri gates"
+        decision: >-
+          In the context of the shared Rust gates, facing checks that skip code or pass without a result, we decided to check the whole workspace against the committed lockfile with prebuilt tools, to achieve a shorter job that covers every crate, accepting that a caller with a stale lockfile turns red after an upgrade.
+        overview:
+          problem: >-
+            cargo runs without --locked and skips workspace members under a root package. The toolchain is fixed. A missing Tauri bundle only warns, the signing key reaches unsigned builds, two calls cancel each other, and tool compilation takes five of six minutes.
+          goal: >-
+            Each case is fixed, and a test in this repository shows it.
+        acceptance_criteria:
+          - "A stale Cargo.lock fails (RUST-BUILD-002)"
+          - "A fault in a workspace member fails"
+          - "The toolchain file of the caller is used (RUST-BUILD-001)"
+          - "A missing bundle fails (CI-035)"
+          - "The signing key is absent when signing is false"
+          - "The cargo tools are checksum-pinned binaries (CI-039)"
+          - "Local CI fails when a tool is missing (CI-008)"
+        guardrail_refs:
+          - RUST-BUILD-001
+          - RUST-BUILD-002
+          - CI-008
+          - CI-035
+          - CI-039
+          - CI-058
+        tasks:
+          - id: RDO-GATE-001-T1
+            status: done
+            title: "Adopt the current shared gates, a complete local CI, and unique concurrency groups"
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/security.yml
+                - scripts/check-ci-local.sh
+            verification:
+              - "sh scripts/check-ci-local.sh"
+          - id: RDO-GATE-001-T2
+            status: open
+            title: "Fix rust-quality"
+            instructions:
+              files:
+                - .github/workflows/rust-quality.yml
+            verification:
+              - "sh scripts/check-ci-local.sh"
+          - id: RDO-GATE-001-T3
+            status: open
+            title: "Fix tauri-build"
+            instructions:
+              files:
+                - .github/workflows/tauri-build.yml
+            verification:
+              - "sh scripts/check-ci-local.sh"

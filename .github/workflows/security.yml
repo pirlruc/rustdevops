@@ -12,19 +12,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  ci:
+  # This repository publishes no image, so the image lists stay empty.
+  security:
     permissions:
       contents: read
       packages: read
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f # v6.10.0
+    uses: pirlruc/commondevops/.github/workflows/devops-security-orchestrator.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
     with:
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
-      shell_scripts: scripts/*.sh
-      container_image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:dff4ec57d90046a7283aafc314298380be82bfeccb9ad0f1b36c4ebe74aabe78
-      mount_runner_git: false
-      install_runner_packages: true
+      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
