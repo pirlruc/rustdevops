@@ -21,12 +21,6 @@ python <commondevops>/scripts/caller_harness.py push --source pirlruc/rustdevops
 
 It needs Docker, git, npm, and uv. `run-ops-local.sh` runs the jobs of `ci.yml` with commondevops at the pinned commit and names the jobs that only GitHub can run.
 
-## Open work
-
-| Item | State |
-|------|-------|
-| RDO-REQUIRED-001 | The job `required` is in `ci.yml`. Open until the ruleset requires it |
-
 ## Known pitfalls
 
 `scripts/install-cargo-tools.sh` pins the cargo tools by version and checksum. Dependabot does not see them. Change both values together, 7 days or more after the release (SC-DEP-006). An old cargo-deny stops when the advisory database gets a new field, so keep it current.
@@ -53,6 +47,6 @@ Run `issues-sync.py` right after a merge that marks a task as done. The scaffold
 
 The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaffold check and keeps old values. Restore the file after a sync.
 
-A new job in `ci.yml` goes into `needs` of `required`, or `check_workflow_jobs` fails.
+The default branch requires `required / aggregate`, so every failed job blocks a merge. A new job in `ci.yml` goes into its `needs`, or `check_workflow_jobs` fails.
 
 *Last updated: 2026-12-21. Wave 11: 1.6.0, commondevops v6.28.0.*
