@@ -6,18 +6,26 @@ Reusable Rust quality and Tauri Linux bundle workflows. Callers pin a commit or 
 
 | Item | Value |
 |------|-------|
-| Published tag | 1.5.0 (`f3198820523d390e1830d4290571a7c4c59747d1`) |
+| Published tag | 1.6.0. Read the commit with `git rev-list -n1 1.6.0` |
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
-| commondevops | v6.23.0 (`2fe57b6a983d618da9560966d8f31cb88e3e1537`) |
+| commondevops | v6.28.0 (`956f5016fd5c8bb80dd8bd0969c308cdd3e5b229`) |
 
 ## Commands
 
 ```bash
 sh scripts/check-ci-local.sh
+# Every reusable from another repository, before a tag. Use the commondevops commit that the workflows pin:
+python <commondevops>/scripts/caller_harness.py push --source pirlruc/rustdevops --root .
 ```
 
-It needs Docker, git, npm, and uv, and it fails when one is missing. The policy checks and tool versions come from commondevops at the `ops-repo-ci` pin.
+It needs Docker, git, npm, and uv. `run-ops-local.sh` runs the jobs of `ci.yml` with commondevops at the pinned commit and names the jobs that only GitHub can run.
+
+## Open work
+
+| Item | State |
+|------|-------|
+| RDO-REQUIRED-001 | The job `required` is in `ci.yml`. Open until the ruleset requires it |
 
 ## Known pitfalls
 
@@ -45,4 +53,6 @@ Run `issues-sync.py` right after a merge that marks a task as done. The scaffold
 
 The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaffold check and keeps old values. Restore the file after a sync.
 
-*Last updated: 2026-12-21. Wave 9: current guardrails, scaffold, and shared gates.*
+A new job in `ci.yml` goes into `needs` of `required`, or `check_workflow_jobs` fails.
+
+*Last updated: 2026-12-21. Wave 11: 1.6.0, commondevops v6.28.0.*

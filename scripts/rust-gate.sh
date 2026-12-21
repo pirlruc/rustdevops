@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Run one gate of rust-quality in the current directory.
-# Usage: rust-gate.sh toolchain|fmt|clippy|coverage|audit|deny|machete|semver|mutation|miri
+# Usage: rust-gate.sh toolchain|msrv|fmt|clippy|coverage|audit|deny|machete|semver|mutation|miri
 #
 # Env:
 #   RUST_TOOLCHAIN   toolchain for a caller without a toolchain file
-#   COVERAGE_LINES   line floor for coverage (RUST-TEST-002)
+#   COVERAGE_LINES   line floor for coverage. 0 reads PROFILE, or uses 95 (RUST-TEST-002)
 #   SEMVER_BASELINE  tag or commit to compare with. Empty uses crates.io
 #   MUTATION_SCORE   score floor for mutation. 0 reads PROFILE, or uses 70
 #   PROFILE          rust profile.thresholds.yml at the pin of the caller, or empty
@@ -16,17 +16,43 @@ set -euo pipefail
 # cargo-semver-checks 0.52.0 needs rustc 1.93 or later, for any MSRV.
 SEMVER_TOOLCHAIN=1.93.0
 
-# RUST-BUILD-001. The toolchain file of the caller wins. rustup reads it from
-# the current directory or a parent.
-setup_toolchain() {
-	local dir="${PWD}" file=""
-	while [[ -z "${file}" ]]; do
+# Print the toolchain file of the caller, or nothing. rustup reads it from the
+# current directory or a parent.
+toolchain_file() {
+	local dir="${PWD}"
+	while true; do
 		for name in rust-toolchain.toml rust-toolchain; do
-			[[ -f "${dir}/${name}" ]] && file="${dir}/${name}"
+			if [[ -f "${dir}/${name}" ]]; then
+				echo "${dir}/${name}"
+				return
+			fi
 		done
-		[[ "${dir}" == / ]] && break
+		[[ "${dir}" == / ]] && return
 		dir="$(dirname "${dir}")"
 	done
+}
+
+# Print a score floor.
+# Usage: read_floor <guardrail> <input> <key in PROFILE> <org default>
+read_floor() {
+	local floor="$2"
+	if [[ "${floor}" == 0 ]]; then
+		floor="$4"
+		if [[ -n "${PROFILE:-}" ]]; then
+			floor="$(sed -n "s/^$3:[[:space:]]*\([0-9.]*\).*/\1/p" "${PROFILE}")"
+		fi
+	fi
+	if [[ ! "${floor}" =~ ^[0-9]+(\.[0-9]+)?$ ]] || ! awk -v f="${floor}" 'BEGIN { exit !(f > 0 && f <= 100) }'; then
+		echo "::error::$1: the floor is not a percentage: '${floor}'" >&2
+		return 1
+	fi
+	echo "${floor}"
+}
+
+# RUST-BUILD-001. The toolchain file of the caller wins.
+setup_toolchain() {
+	local file
+	file="$(toolchain_file)"
 	if [[ -n "${file}" ]]; then
 		echo "toolchain file: ${file}"
 	else
@@ -40,11 +66,36 @@ setup_toolchain() {
 	rustup show active-toolchain
 }
 
-coverage() {
-	if [[ ! "${COVERAGE_LINES:-}" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
-		echo "::error::RUST-TEST-002: the line floor is not a number: '${COVERAGE_LINES:-}'" >&2
+# RUST-BUILD-001. The minimum version is the one that the gates compile with.
+msrv() {
+	local file channel wrong
+	file="$(toolchain_file)"
+	if [[ -z "${file}" ]]; then
+		echo "::error::RUST-BUILD-001: no toolchain file to compare rust-version with" >&2
 		exit 1
 	fi
+	channel="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "${file}")"
+	# The old format of rust-toolchain has only the version.
+	[[ -n "${channel}" ]] || channel="$(tr -d '[:space:]' <"${file}")"
+	if [[ ! "${channel}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+		echo "::error::RUST-BUILD-001: ${file} names no version: '${channel}'" >&2
+		exit 1
+	fi
+	# 1.89 and 1.89.0 are equal.
+	wrong="$(cargo metadata --no-deps --format-version 1 | jq -r --arg want "${channel}" '
+		def full: if . == null then "none" elif test("^[0-9]+\\.[0-9]+$") then . + ".0" else . end;
+		.packages[] | select((.rust_version | full) != ($want | full)) | "\(.name): \(.rust_version // "none")"')"
+	if [[ -n "${wrong}" ]]; then
+		echo "::error::RUST-BUILD-001: rust-version is not ${channel}, the version in ${file}" >&2
+		echo "${wrong}" >&2
+		exit 1
+	fi
+	echo "rust-version is ${channel} in every package"
+}
+
+coverage() {
+	local floor
+	floor="$(read_floor RUST-TEST-002 "${COVERAGE_LINES:-}" statement_coverage 95)" || exit 1
 	# One call. A separate "llvm-cov report" leaves out the workspace members.
 	local report lines
 	report="$(mktemp)"
@@ -55,8 +106,8 @@ coverage() {
 		echo "::error::RUST-TEST-002: the coverage report has no lines" >&2
 		exit 1
 	fi
-	echo "line coverage ${lines#* } (floor ${COVERAGE_LINES})"
-	if ! awk -v got="${lines#* }" -v min="${COVERAGE_LINES}" 'BEGIN { exit !(got + 0 >= min + 0) }'; then
+	echo "line coverage ${lines#* } (floor ${floor})"
+	if ! awk -v got="${lines#* }" -v min="${floor}" 'BEGIN { exit !(got + 0 >= min + 0) }'; then
 		echo "::error::RUST-TEST-002: line coverage is below the floor" >&2
 		exit 1
 	fi
@@ -76,17 +127,8 @@ semver() {
 
 # RUST-TEST-004. score = (caught + timeout) / (caught + timeout + missed)
 mutation() {
-	local floor="${MUTATION_SCORE:-0}" args=() status=0 caught missed
-	if [[ "${floor}" == 0 ]]; then
-		floor=70
-		if [[ -n "${PROFILE:-}" ]]; then
-			floor="$(sed -n 's/^mutation_score_min:[[:space:]]*\([0-9.]*\).*/\1/p' "${PROFILE}")"
-		fi
-	fi
-	if [[ ! "${floor}" =~ ^[0-9]+(\.[0-9]+)?$ ]] || ! awk -v f="${floor}" 'BEGIN { exit !(f > 0 && f <= 100) }'; then
-		echo "::error::RUST-TEST-004: the score floor is not a percentage: '${floor}'" >&2
-		exit 1
-	fi
+	local floor args=() status=0 caught missed
+	floor="$(read_floor RUST-TEST-004 "${MUTATION_SCORE:-0}" mutation_score_min 70)" || exit 1
 	read -r -a args <<<"${MUTANTS_ARGS:-}"
 	rm -rf mutants.out
 	cargo mutants --workspace --colors never --cargo-arg=--locked "${args[@]}" || status=$?
@@ -142,6 +184,7 @@ miri() {
 
 case "${1:-}" in
 toolchain) setup_toolchain ;;
+msrv) msrv ;;
 fmt) cargo fmt --all --check ;;
 clippy) cargo clippy --workspace --all-targets --locked -- -D warnings ;;
 coverage) coverage ;;
@@ -152,7 +195,7 @@ semver) semver ;;
 mutation) mutation ;;
 miri) miri ;;
 *)
-	echo "usage: rust-gate.sh toolchain|fmt|clippy|coverage|audit|deny|machete|semver|mutation|miri" >&2
+	echo "usage: rust-gate.sh toolchain|msrv|fmt|clippy|coverage|audit|deny|machete|semver|mutation|miri" >&2
 	exit 2
 	;;
 esac

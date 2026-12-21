@@ -30,6 +30,11 @@ on:
         type: number
         default: 120
         required: false
+      concurrency_suffix:
+        description: Distinguishes parallel calls for one directory and toolchain in one run (CI-058)
+        type: string
+        default: ""
+        required: false
       devops_ref:
         description: Commit or tag of this repo matching the uses pin (CI-034)
         type: string
@@ -46,7 +51,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: rust-mutation-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
+  group: rust-mutation-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}-${{ inputs.toolchain }}-${{ inputs.concurrency_suffix }}
   cancel-in-progress: true
 
 jobs:
@@ -89,25 +94,23 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts
 
-      - name: Find the guardrails pin
-        id: pin
+      - name: Check out the pinned rust profile
+        if: env.HAS_GUARDRAILS_TOKEN == 'true'
+        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
+        with:
+          token: ${{ secrets.guardrails_token }}
+          sparse_checkout: rust/profile.thresholds.yml
+
+      # The tools see an empty submodule folder, as without the token.
+      - name: Move the profile out of the workspace
         if: env.HAS_GUARDRAILS_TOKEN == 'true'
         working-directory: ${{ github.workspace }}
         run: |
           set -euo pipefail
-          sha="$(git rev-parse HEAD:docs/guardrails)"
-          echo "sha=${sha}" >>"${GITHUB_OUTPUT}"
-
-      - name: Check out the pinned rust profile
-        if: env.HAS_GUARDRAILS_TOKEN == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: pirlruc/guardrails
-          ref: ${{ steps.pin.outputs.sha }}
-          token: ${{ secrets.guardrails_token }}
-          path: .guardrails-pin
-          persist-credentials: false
-          sparse-checkout: rust
+          mv docs/guardrails/rust/profile.thresholds.yml "${RUNNER_TEMP}/rust.profile.yml"
+          rm -rf docs/guardrails
+          mkdir docs/guardrails
+          echo "PROFILE=${RUNNER_TEMP}/rust.profile.yml" >>"${GITHUB_ENV}"
 
       - name: Set up Rust
         env:
@@ -121,9 +124,4 @@ jobs:
         env:
           MUTATION_SCORE: ${{ inputs.mutation_score }}
           MUTANTS_ARGS: ${{ inputs.mutants_args }}
-        run: |
-          set -euo pipefail
-          if [ "${HAS_GUARDRAILS_TOKEN}" = "true" ]; then
-            export PROFILE="${GITHUB_WORKSPACE}/.guardrails-pin/rust/profile.thresholds.yml"
-          fi
-          bash "${GATE}" mutation
+        run: bash "${GATE}" mutation

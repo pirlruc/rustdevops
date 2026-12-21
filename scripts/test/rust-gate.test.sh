@@ -42,6 +42,27 @@ expect fail advisory audit "printf '\n[[package]]\nname = \"smallvec\"\nversion 
 expect fail unused-dependency machete "sed -i 's/member::add(value, value)/value * 2/' src/lib.rs"
 expect fail license deny "sed -i 's/license = \"MIT\"/license = \"GPL-3.0-only\"/' member/Cargo.toml"
 
+# A floor of 0 reads the pinned profile, or uses 95. The fault leaves about 80%.
+idle="printf 'pub fn idle(v: i32) -> i32 {\n    v\n}\n' >>member/src/lib.rs"
+expect pass coverage-default coverage ":" 0
+expect fail coverage-default-fault coverage "${idle}" 0
+expect fail coverage-over-100 coverage ":" 101
+echo 'statement_coverage: 10  # test' >"${WORK}/profile.yml"
+PROFILE="${WORK}/profile.yml" expect pass coverage-profile coverage "${idle}" 0
+PROFILE="${WORK}/profile.yml" expect fail coverage-input-wins coverage "${idle}" 95
+echo 'other: 1' >"${WORK}/profile.yml"
+PROFILE="${WORK}/profile.yml" expect fail coverage-profile-without-key coverage ":" 0
+
+# RUST-BUILD-001. rust-version of every member equals the toolchain file.
+version="$(rustc --version | cut -d' ' -f2)"
+same="sed -i 's/^rust-version.*/rust-version = \"${version%.*}\"/' Cargo.toml member/Cargo.toml"
+file="${same}; printf '[toolchain]\nchannel = \"${version}\"\n' >rust-toolchain.toml"
+expect pass msrv-equal msrv "${file}"
+expect pass msrv-plain-file msrv "${same}; echo ${version} >rust-toolchain"
+expect fail msrv-member msrv "${file}; sed -i 's/^rust-version.*/rust-version = \"1.70\"/' member/Cargo.toml"
+expect fail msrv-missing msrv "${file}; sed -i '/^rust-version/d' member/Cargo.toml"
+expect fail msrv-no-file msrv "${same}"
+
 # The baseline is the commit before the change.
 commit='git init -q . && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm base'
 export SEMVER_BASELINE=HEAD
@@ -51,6 +72,25 @@ expect fail semver-break semver "${commit}; sed -i 's/pub fn double/pub fn twice
 # The toolchain file wins over the input. An empty input needs a file.
 RUST_TOOLCHAIN=0.0.0 expect pass toolchain-file toolchain "printf '[toolchain]\nchannel = \"%s\"\n' \"\$(rustc --version | cut -d' ' -f2)\" >rust-toolchain.toml"
 RUST_TOOLCHAIN='' expect fail toolchain-none toolchain
+
+# RUST-BUILD-001. rust-version of every member equals the toolchain file.
+pinned="printf '[toolchain]\nchannel = \"1.89.0\"\n' >rust-toolchain.toml"
+expect pass msrv-equal msrv "${pinned}"
+expect pass msrv-plain-file msrv "echo 1.89 >rust-toolchain"
+expect fail msrv-no-file msrv
+expect fail msrv-channel-name msrv "printf '[toolchain]\nchannel = \"stable\"\n' >rust-toolchain.toml"
+expect fail msrv-member-differs msrv "${pinned}; sed -i 's/1.89/1.88/' member/Cargo.toml"
+expect fail msrv-member-missing msrv "${pinned}; sed -i '/rust-version/d' member/Cargo.toml"
+
+# RUST-TEST-002. 0 reads the profile of the caller, or uses 95.
+idle="printf 'pub fn idle(v: i32) -> i32 {\n    v\n}\n' >>member/src/lib.rs"
+expect pass coverage-default coverage ":" 0
+expect fail coverage-default-floor coverage "${idle}" 0
+echo 'statement_coverage: 50  # test' >"${WORK}/profile.yml"
+PROFILE="${WORK}/profile.yml" expect pass coverage-profile coverage "${idle}" 0
+PROFILE="${WORK}/profile.yml" expect fail coverage-input-wins coverage "${idle}" 95
+echo 'other: 1' >"${WORK}/profile.yml"
+PROFILE="${WORK}/profile.yml" expect fail coverage-profile-without-key coverage ":" 0
 
 export MIRI_TOOLCHAIN=nightly-2026-12-12
 MIRI_MODULES=raw expect pass miri-clean miri

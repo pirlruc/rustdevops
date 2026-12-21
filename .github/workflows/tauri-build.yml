@@ -101,7 +101,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node_version }}
-          cache: npm
+          # Another job can write the cache, so a signed build does not restore it.
+          cache: ${{ !inputs.signing && 'npm' || '' }}
+          package-manager-cache: ${{ !inputs.signing }}
           cache-dependency-path: ${{ inputs.frontend_directory }}/package-lock.json
 
       # The input becomes the rustup default. rustup prefers a toolchain file in
