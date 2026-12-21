@@ -6,10 +6,10 @@ Reusable Rust quality and Tauri Linux bundle workflows. Callers pin a commit or 
 
 | Item | Value |
 |------|-------|
-| Published tag | 1.6.0. Read the commit with `git rev-list -n1 1.6.0` |
+| Published tag | 1.7.0. Read the commit with `git rev-list -n1 1.6.0` |
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
-| commondevops | v6.28.0 (`956f5016fd5c8bb80dd8bd0969c308cdd3e5b229`) |
+| commondevops | v6.29.0 (`a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`) |
 
 ## Commands
 
@@ -31,6 +31,8 @@ cargo-semver-checks 0.52 needs rustc 1.93, so `rust-gate.sh` gives it a separate
 
 The Miri nightly is pinned in `rust-miri.yml`, `weekly.yml` uses that default, and `rust-gate.test.sh` names it again. Check that a new date has the miri component. The cargo-mutants binary needs glibc 2.39, so the local test image is Debian trixie.
 
+A list input takes spaces and line breaks. `rust-gate.sh` reads it with `read_list`. `tauri-bundles.test.sh` runs on the host, because it needs Node, and the gate test image has none.
+
 The tests are in `scripts/test/`. A new gate needs a clean case and a fault in `rust-gate.test.sh`. The default toolchain is 1.89.0 because `rusqlite` 0.41, which bundles the patched SQLite, needs it.
 
 `tauri-build` 1.0.1 installs `libxdo-dev`. Without it the Linux bundle fails with `cannot find -lxdo`. `fixtures/tauri` stands in for the Tauri CLI in the harness and in `weekly.yml`. It compiles nothing, so test a change of the system libraries or of the build command in Docker with a real Tauri project.
@@ -49,4 +51,4 @@ The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaff
 
 The default branch requires `required / aggregate`, so every failed job blocks a merge. A new job in `ci.yml` goes into its `needs`, or `check_workflow_jobs` fails.
 
-*Last updated: 2026-12-21. Wave 11: 1.6.0, commondevops v6.28.0.*
+*Last updated: 2026-12-21. Wave 13: 1.7.0, commondevops v6.29.0.*

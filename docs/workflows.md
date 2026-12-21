@@ -26,7 +26,7 @@ This repository publishes no image, so no image is scanned.
 
 ## weekly.yml
 
-Every Friday, `rust-mutation.yml` and `rust-miri.yml` run on `fixtures/workspace`, and `tauri-build.yml` runs on `fixtures/tauri` with `signing: true` and a placeholder key.
+Every Friday, `rust-mutation.yml` and `rust-miri.yml` run on `fixtures/workspace`, and `tauri-build.yml` runs on `fixtures/tauri` with `signing: true` and a placeholder key. The stand-in then writes a placeholder signature, which the job requires.
 
 ## rust-quality.yml
 
@@ -46,6 +46,12 @@ Steps 0, 6, and 7 run only when their input is true. The public API step compare
 The coverage floor is `coverage_lines` when it is over 0. Otherwise it is `statement_coverage` of the rust profile at the `docs/guardrails` pin of the caller, when the caller passes the secret `guardrails_token`. Without both it is 95.
 
 The cargo tools are release binaries, checked by SHA-256.
+
+### Features
+
+Without `cargo_features`, the gates compile the default features, and the clippy step warns about each feature of a member that is left off. `cargo_features: all` checks every feature. A list such as `member/extra other` checks those. Clippy, coverage, deny, mutation, and Miri use the value. The public API step keeps the defaults of cargo-semver-checks.
+
+A list input takes spaces and line breaks.
 
 ### Parallel calls
 
@@ -71,4 +77,4 @@ Builds a Linux bundle and uploads it as `artifact_name`. The build fails when `C
 
 Set `bundle_path` when `src-tauri` is a member of a Cargo workspace, because the bundle is then in the target directory of the workspace. Give parallel calls different values for `artifact_name`.
 
-With `signing: true` the job requires `TAURI_SIGNING_PRIVATE_KEY`. Otherwise the build does not receive the key. A signed build restores no npm cache.
+With `signing: true` the job requires `TAURI_SIGNING_PRIVATE_KEY` and a non-empty `.sig` file next to each bundle. The Tauri CLI writes them only when `createUpdaterArtifacts` is on in `tauri.conf.json`. Without `signing: true` the build does not receive the key. A signed build restores no npm cache.

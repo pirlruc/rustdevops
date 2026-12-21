@@ -81,6 +81,32 @@ MIRI_MODULES='raw nothing' expect fail miri-no-test miri
 MIRI_MODULES='' expect fail miri-no-module miri
 MIRI_MODULES=raw MIRI_TOOLCHAIN=nightly expect fail miri-floating-toolchain miri
 
+# A list on several lines keeps every entry (RDO-COMPLETE-001).
+MIRI_MODULES=$'raw\nnothing' expect fail miri-second-line miri
+MUTANTS_ARGS=$'-p member\n-f none.rs' expect fail mutation-second-line mutation
+
+# Code behind a feature is checked with CARGO_FEATURES. Without it, a warning names the feature.
+gated="printf '\n[features]\nextra = []\n' >>member/Cargo.toml"
+hidden="${gated}; printf '\n#[cfg(feature = \"extra\")]\npub fn gated() -> i32 {\n    \"text\"\n}\n' >>member/src/lib.rs"
+expect pass features-warning clippy "${hidden}"
+grep -q '::warning::.*member/extra' "${WORK}/features-warning.log" || {
+	echo "FAIL features-warning: no warning names member/extra"
+	failed=1
+}
+expect pass features-no-warning clippy
+if grep -q '::warning::' "${WORK}/features-no-warning.log"; then
+	echo "FAIL features-no-warning: a workspace without features has a warning"
+	failed=1
+fi
+CARGO_FEATURES=all expect pass features-clean clippy "${gated}"
+for gate in clippy coverage mutation; do
+	CARGO_FEATURES=all expect fail "features-all-${gate}" "${gate}" "${hidden}"
+done
+CARGO_FEATURES=$'\nmember/extra' expect fail features-list clippy "${hidden}"
+CARGO_FEATURES=member/none expect fail features-unknown clippy "${gated}"
+CARGO_FEATURES=all expect pass features-deny deny "${gated}"
+CARGO_FEATURES=all MIRI_MODULES=raw expect fail features-miri miri "${hidden}"
+
 weak="sed -i 's/assert_eq!(add(1, 2), 3);/add(1, 2);/; s/pub mod raw;//' member/src/lib.rs"
 expect pass mutation-clean mutation
 MUTANTS_ARGS='-p member' expect fail mutation-weak-test mutation "${weak}"

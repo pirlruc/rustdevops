@@ -454,3 +454,139 @@ milestones:
             - .github/workflows/weekly.yml
           verification:
           - caller_harness.py push ends with a green verdict
+      - id: RDO-COMPLETE-001
+        status: done
+        title: Read every line of a list input
+        decision: >-
+          In the context of inputs that hold a list, facing a list
+          on several lines that loses every line after the first,
+          we decided to read each list whole, to achieve a green
+          job that checked every entry, accepting that a caller
+          can see a first failure.
+        overview:
+          problem: >-
+            modules, mutants_args, and bundles are read up to
+            the first line break. Miri then skips a module, and
+            a missing bundle is not reported.
+          goal: >-
+            Spaces and line breaks separate entries in the same
+            way.
+        acceptance_criteria:
+        - Miri runs every module of a list on several lines
+        - Every bundle of a list on several lines is required
+        guardrail_refs:
+        - CI-035
+        - RUST-SEC-005
+        tasks:
+        - id: RDO-COMPLETE-001-T1
+          status: done
+          title: Read each list whole
+          instructions:
+            files:
+            - scripts/rust-gate.sh
+            - .github/workflows/tauri-build.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+      - id: RDO-SIGCHECK-001
+        status: done
+        title: Require a signature file from a signed Tauri build
+        decision: >-
+          In the context of a signed build, facing a Tauri CLI
+          that signs nothing and succeeds when the updater is not
+          enabled, we decided to require one signature file for
+          each requested bundle type, to achieve a signed build
+          that is signed, accepting that a caller without the
+          updater cannot turn signing on.
+        overview:
+          problem: >-
+            With signing on, the job checks that a key exists
+            and not that a signature exists. The weekly signed
+            self-test writes no signature and passes.
+          goal: >-
+            A signed build without a signature fails.
+        acceptance_criteria:
+        - A missing or empty signature file fails when signing is true
+        - The stand-in writes a signature only when it has the key
+        guardrail_refs:
+        - CI-035
+        - SC-SIGN-004
+        tasks:
+        - id: RDO-SIGCHECK-001-T1
+          status: done
+          title: Check the signature files
+          instructions:
+            files:
+            - .github/workflows/tauri-build.yml
+            - fixtures/tauri/tauri.js
+            - scripts/test/tauri-bundles.test.sh
+          verification:
+          - sh scripts/check-ci-local.sh
+          - The weekly workflow passes
+      - id: RDO-FEATURES-001
+        status: done
+        title: Check code behind Cargo features
+        decision: >-
+          In the context of crates with optional features, facing
+          gates that compile only the default ones, we decided to
+          add an input for the features and a warning without it,
+          to achieve gates that say what they leave out, accepting
+          that the default run stays partial.
+        overview:
+          problem: >-
+            Code behind a feature that is not a default one is
+            not linted, tested, or mutated. A type error in it
+            passes every gate.
+          goal: >-
+            A caller can check all features, and a run that
+            leaves some out says so.
+        acceptance_criteria:
+        - cargo_features takes all or a list
+        - Clippy, coverage, deny, mutation, and Miri use it
+        - A run without the input warns about each feature that is off
+        guardrail_refs:
+        - CI-035
+        - RUST-BUILD-001
+        - RUST-TEST-002
+        tasks:
+        - id: RDO-FEATURES-001-T1
+          status: done
+          title: Add the input and the warning
+          instructions:
+            files:
+            - scripts/rust-gate.sh
+            - .github/workflows/rust-quality.yml
+            - .github/workflows/rust-mutation.yml
+            - .github/workflows/rust-miri.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+      - id: RDO-CMN-003
+        status: done
+        title: Run the suppression check from the pinned commit
+        decision: >-
+          In the context of a gate that reads its script from the
+          pull request, facing a change that can edit its own
+          check, we decided to move to commondevops v6.29.0 and
+          run the pinned script, to achieve a check that the pull
+          request cannot change, accepting a second checkout.
+        overview:
+          problem: >-
+            A pull request can change the script that judges its
+            suppressions.
+          goal: >-
+            The checker comes from the pin.
+        acceptance_criteria:
+        - Every commondevops pin is v6.29.0
+        - The suppression job uses pinned_script
+        guardrail_refs:
+        - CI-034
+        - CI-035
+        - CI-067
+        tasks:
+        - id: RDO-CMN-003-T1
+          status: done
+          title: Move the pin
+          instructions:
+            files:
+            - .github/workflows/ci.yml
+          verification:
+          - sh scripts/check-ci-local.sh
