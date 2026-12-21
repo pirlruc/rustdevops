@@ -1,11 +1,11 @@
 # Inputs for the caller harness of commondevops (RDO-HARNESS-001).
 #
 # Every reusable workflow is here. "pass" and "fail" are the inputs of one call
-# each. "why" says why one of them is missing. "copy" takes the fixture of this
-# repository to the caller. Every call installs a toolchain, so only GitHub runs them.
+# each. "copy" takes the fixtures of this repository to the caller. Every call installs a toolchain, so only GitHub runs them.
 copy:
   quality: fixtures/workspace
   low/quality: fixtures/workspace
+  tauri: fixtures/tauri
 files:
   README.md: |
     # Caller harness
@@ -40,6 +40,6 @@ cases:
     pass: {working_directory: quality, modules: raw, concurrency_suffix: pass}
     fail: {working_directory: quality, modules: raw nothing, concurrency_suffix: fail}
   tauri-build:
-    github_only: [fail]
-    why: This repository has no Tauri application to build.
+    github_only: [pass, fail]
+    pass: {frontend_directory: tauri, artifact_name: tauri-pass}
     fail: {signing: true, artifact_name: tauri-fail}

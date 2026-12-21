@@ -1,0 +1,8 @@
+{
+  "name": "tauri-stand-in",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "tauri": "node tauri.js"
+  }
+}

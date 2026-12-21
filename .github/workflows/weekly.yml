@@ -29,3 +29,16 @@ jobs:
     with:
       working_directory: fixtures/workspace
       modules: raw
+
+  # A signed build runs without the npm cache. The key is a placeholder, and the
+  # fixture signs nothing.
+  tauri-signed:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tauri-build.yml # zizmor: ignore[self-repository]
+    with:
+      frontend_directory: fixtures/tauri
+      artifact_name: tauri-signed
+      signing: true
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: placeholder

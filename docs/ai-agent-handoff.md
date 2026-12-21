@@ -33,7 +33,7 @@ The Miri nightly is pinned in `rust-miri.yml`, `weekly.yml` uses that default, a
 
 The tests are in `scripts/test/`. A new gate needs a clean case and a fault in `rust-gate.test.sh`. The default toolchain is 1.89.0 because `rusqlite` 0.41, which bundles the patched SQLite, needs it.
 
-`tauri-build` 1.0.1 installs `libxdo-dev`. Without it the Linux bundle fails with `cannot find -lxdo`. The workflow is `workflow_call` only. This repo has no Tauri app, so a `workflow_dispatch` smoke would fail at `npm ci`. Test a change in Docker with a real Tauri project.
+`tauri-build` 1.0.1 installs `libxdo-dev`. Without it the Linux bundle fails with `cannot find -lxdo`. `fixtures/tauri` stands in for the Tauri CLI in the harness and in `weekly.yml`. It compiles nothing, so test a change of the system libraries or of the build command in Docker with a real Tauri project.
 
 CodeQL reports a checkout with a `*ref*` input in a reusable workflow that no job here calls (`actions/untrusted-checkout/medium`). `tauri-build` therefore checks out no scripts. Give a new workflow with scripts a self-test in this repository.
 

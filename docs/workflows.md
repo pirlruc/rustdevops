@@ -26,7 +26,7 @@ This repository publishes no image, so no image is scanned.
 
 ## weekly.yml
 
-Every Friday, `rust-mutation.yml` and `rust-miri.yml` run on `fixtures/workspace`.
+Every Friday, `rust-mutation.yml` and `rust-miri.yml` run on `fixtures/workspace`, and `tauri-build.yml` runs on `fixtures/tauri` with `signing: true` and a placeholder key.
 
 ## rust-quality.yml
 

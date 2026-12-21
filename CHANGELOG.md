@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The caller harness and `weekly.yml` run `tauri-build.yml` to the end with `fixtures/tauri`, a stand-in for the Tauri CLI. The reusable workflows do not change (RDO-TAURITEST-001).
+
 ## [1.6.0] - 2026-12-21
 
 `coverage_lines: 0` turned the floor off before. It now means the pinned profile, or 95. Check it before you move the pin.
