@@ -32,5 +32,13 @@ expect fail "${WORK}" appimage
 expect fail "${WORK}" ""
 expect fail "${WORK}" msi
 expect fail "${WORK}/missing" deb
+
+# A cache that another job can write must not reach a signed build.
+for line in "cache: \${{ !inputs.signing && 'npm' || '' }}" "package-manager-cache: \${{ !inputs.signing }}"; do
+	grep -qF " ${line}" "${WORKFLOW}" || {
+		echo "FAIL ${WORKFLOW} has no '${line}'"
+		failed=1
+	}
+done
 [[ "${failed}" -eq 0 ]] && echo "tauri bundle tests ok"
 exit "${failed}"

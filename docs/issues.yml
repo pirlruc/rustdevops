@@ -198,3 +198,227 @@ milestones:
                 - .github/workflows/tauri-build.yml
             verification:
               - "sh scripts/check-ci-local.sh"
+
+      - id: RDO-CONC-001
+        status: done
+        title: Run parallel calls for one directory side by side
+        decision: >-
+          In the context of callers that test two toolchains, facing groups
+          that hold only the directory, we decided to add the toolchain and
+          concurrency_suffix to the group, to achieve calls that do not cancel
+          each other, accepting one more input.
+        overview:
+          problem: >-
+            Two calls of a workflow for one directory cancel each other when
+            only the toolchain or another input differs.
+          goal: >-
+            Every call that differs can run.
+        acceptance_criteria:
+        - Two calls with different toolchains or suffixes both finish
+        guardrail_refs:
+        - CI-058
+        tasks:
+        - id: RDO-CONC-001-T1
+          status: done
+          title: Add the toolchain and concurrency_suffix to the groups
+          instructions:
+            files:
+            - .github/workflows/rust-quality.yml
+            - .github/workflows/rust-mutation.yml
+            - .github/workflows/rust-miri.yml
+          verification:
+          - The caller harness runs two calls of each workflow
+
+      - id: RDO-FLOOR-001
+        status: done
+        title: Read the coverage floor from the pinned profile
+        decision: >-
+          In the context of the coverage gate, facing a floor that is written
+          in the workflow, we decided to read statement_coverage at the
+          guardrails pin of the caller, to achieve one source for the
+          threshold, accepting an optional token.
+        overview:
+          problem: >-
+            rust-quality uses a fixed floor of 95, and rust-mutation reads the
+            pinned profile. A change of the profile does not reach the
+            coverage gate.
+          goal: >-
+            Both gates resolve the floor in the same way.
+        acceptance_criteria:
+        - The input wins, then the pinned profile, then 95
+        - A profile without the key fails (CI-035)
+        guardrail_refs:
+        - RUST-TEST-002
+        - CI-035
+        tasks:
+        - id: RDO-FLOOR-001-T1
+          status: done
+          title: Share the floor function and add guardrails_token
+          instructions:
+            files:
+            - scripts/rust-gate.sh
+            - .github/workflows/rust-quality.yml
+            - .github/workflows/rust-mutation.yml
+            - scripts/test/rust-gate.test.sh
+          verification:
+          - sh scripts/check-ci-local.sh
+
+      - id: RDO-CACHE-001
+        status: done
+        title: Do not restore the npm cache in a signed Tauri build
+        decision: >-
+          In the context of signed bundles, facing a cache that any job on the
+          branch can write, we decided to turn the cache off when signing is
+          true, to achieve a build from registry files that the lockfile
+          checks, accepting a slower install.
+        overview:
+          problem: >-
+            tauri-build restores the npm cache also when it receives the
+            signing key.
+          goal: >-
+            A signed build restores no cache.
+        acceptance_criteria:
+        - setup-node has no cache when signing is true
+        guardrail_refs:
+        - CI-035
+        tasks:
+        - id: RDO-CACHE-001-T1
+          status: done
+          title: Turn the cache off for a signed build
+          instructions:
+            files:
+            - .github/workflows/tauri-build.yml
+            - scripts/test/tauri-bundles.test.sh
+          verification:
+          - bash scripts/test/tauri-bundles.test.sh
+
+      - id: RDO-MSRV-001
+        status: done
+        title: Check that rust-version equals the toolchain file
+        decision: >-
+          In the context of the minimum Rust version, facing a rule that no
+          gate checks, we decided to add the opt-in run_msrv_check, to achieve
+          a version that CI has compiled with, accepting that callers turn it
+          on themselves.
+        overview:
+          problem: >-
+            RUST-BUILD-001 asks for one version in Cargo.toml and in the
+            toolchain file. The two can differ and every gate stays green.
+          goal: >-
+            A caller can fail on the difference.
+        acceptance_criteria:
+        - A member with another version or without one fails
+        - A missing toolchain file fails
+        - 1.89 and 1.89.0 are equal
+        guardrail_refs:
+        - RUST-BUILD-001
+        tasks:
+        - id: RDO-MSRV-001-T1
+          status: done
+          title: Add the msrv gate
+          instructions:
+            files:
+            - scripts/rust-gate.sh
+            - .github/workflows/rust-quality.yml
+            - scripts/test/rust-gate.test.sh
+          verification:
+          - sh scripts/check-ci-local.sh
+
+      - id: RDO-HARNESS-001
+        status: done
+        title: Call every reusable workflow from another repository before a tag
+        decision: >-
+          In the context of a release, facing workflows that only their own
+          repository calls, we decided to keep a case file for the caller
+          harness of commondevops, to achieve a failure before the tag,
+          accepting a run in a second repository.
+        overview:
+          problem: >-
+            A fault that shows only in a caller, such as a missing devops_ref
+            checkout, appears after the tag.
+          goal: >-
+            Each release has a harness run.
+        acceptance_criteria:
+        - The harness stops when a reusable workflow has no case
+        - tauri-build has a failing call only, because this repository has no Tauri application
+        guardrail_refs:
+        - CI-034
+        - CI-035
+        tasks:
+        - id: RDO-HARNESS-001-T1
+          status: done
+          title: Add the case file
+          instructions:
+            files:
+            - fixtures/harness/cases.yml
+          verification:
+          - caller_harness.py push ends with a green verdict
+
+      - id: RDO-CMN-002
+        status: done
+        title: Use the current shared gates and the shared local runner
+        decision: >-
+          In the context of the CI of this repository, facing a pin four minor
+          releases old and copied local checks, we decided to pin commondevops
+          v6.28.0 and run its local runner, to achieve the same checks locally
+          and on GitHub, accepting that the Rust gates stay in a container.
+        overview:
+          problem: >-
+            The workflows pin v6.23.0, and check-ci-local.sh repeats the steps
+            of the shared workflows by hand.
+          goal: >-
+            One pin and one runner.
+        acceptance_criteria:
+        - Every workflow pins one commondevops commit (CI-034)
+        guardrail_refs:
+        - CI-008
+        - CI-034
+        tasks:
+        - id: RDO-CMN-002-T1
+          status: done
+          title: Move the pin and replace the copied checks
+          instructions:
+            files:
+            - .github/workflows/ci.yml
+            - .github/workflows/security.yml
+            - scripts/check-ci-local.sh
+            - scripts/run-ops-local.sh
+          verification:
+          - sh scripts/check-ci-local.sh
+
+      - id: RDO-REQUIRED-001
+        status: open
+        title: Block a merge on every failed job
+        decision: >-
+          In the context of the default branch, facing required checks that
+          cover only some jobs, we decided on one job over all others as a
+          required check, to achieve a merge only when all jobs passed,
+          accepting that a flaky job blocks until it runs again.
+        overview:
+          problem: >-
+            A failing gate test, lint, or secret scan does not block a merge.
+          goal: >-
+            The ruleset requires one check that needs every job.
+        acceptance_criteria:
+        - The job needs every other job of ci.yml
+        - The ruleset of the default branch requires it
+        guardrail_refs:
+        - CI-032
+        - CI-044
+        tasks:
+        - id: RDO-REQUIRED-001-T1
+          status: done
+          title: Add the required job
+          instructions:
+            files:
+            - .github/workflows/ci.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+        - id: RDO-REQUIRED-001-T2
+          status: open
+          title: Require the check in the default-branch ruleset
+          instructions:
+            files:
+            - docs/ai-agent-handoff.md
+          verification:
+          - A draft pull request with a failing job cannot merge

@@ -17,6 +17,7 @@ Runs on pull request and on push to `main`.
 | codeql | `common-codeql` for Rust and Actions |
 | smoke | `rust-quality.yml` on `fixtures/workspace`, a root package with one member |
 | gate-tests | Tests of the scripts, with one injected fault for each gate |
+| required | Passes when no other job failed. A job that was skipped counts as passed |
 
 ## security.yml
 
@@ -31,6 +32,7 @@ Every Friday, `rust-mutation.yml` and `rust-miri.yml` run on `fixtures/workspace
 
 | Order | Step | Input | Fails when |
 | --- | --- | --- | --- |
+| 0 | Minimum Rust version | `run_msrv_check` | `rust-version` of a member is missing or differs from the toolchain file, or there is no toolchain file |
 | 1 | Format | none | `cargo fmt` would change a member |
 | 2 | Clippy | none | A member has a warning, or `Cargo.lock` is stale |
 | 3 | Test with coverage | `coverage_lines` | A test fails, or the line coverage of the workspace is under the floor |
@@ -39,9 +41,15 @@ Every Friday, `rust-mutation.yml` and `rust-miri.yml` run on `fixtures/workspace
 | 6 | Unused dependencies | `run_machete` | A dependency is unused |
 | 7 | Public API | `run_semver_checks`, `semver_baseline` | The public API breaks without a major version |
 
-Steps 6 and 7 run only when their input is true. The public API step compares with `semver_baseline`, or with crates.io when that is empty. cargo-semver-checks needs a newer compiler, so that step uses its own toolchain and does not change the one of the caller.
+Steps 0, 6, and 7 run only when their input is true. The public API step compares with `semver_baseline`, or with crates.io when that is empty. cargo-semver-checks needs a newer compiler, so that step uses its own toolchain and does not change the one of the caller.
+
+The coverage floor is `coverage_lines` when it is over 0. Otherwise it is `statement_coverage` of the rust profile at the `docs/guardrails` pin of the caller, when the caller passes the secret `guardrails_token`. Without both it is 95.
 
 The cargo tools are release binaries, checked by SHA-256.
+
+### Parallel calls
+
+Calls for different directories or toolchains run side by side. When both are equal, give each call its own `concurrency_suffix`, or the later one cancels the other. `rust-mutation.yml` and `rust-miri.yml` have the same input. `tauri-build.yml` uses `artifact_name`.
 
 ## rust-mutation.yml
 
@@ -63,4 +71,4 @@ Builds a Linux bundle and uploads it as `artifact_name`. The build fails when `C
 
 Set `bundle_path` when `src-tauri` is a member of a Cargo workspace, because the bundle is then in the target directory of the workspace. Give parallel calls different values for `artifact_name`.
 
-With `signing: true` the job requires `TAURI_SIGNING_PRIVATE_KEY`. Otherwise the build does not receive the key.
+With `signing: true` the job requires `TAURI_SIGNING_PRIVATE_KEY`. Otherwise the build does not receive the key. A signed build restores no npm cache.

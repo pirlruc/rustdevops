@@ -7,9 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-21
+
+`coverage_lines: 0` turned the floor off before. It now means the pinned profile, or 95. Check it before you move the pin.
+
+### Added
+
+- `rust-quality.yml` takes `guardrails_token` and reads the coverage floor at the `docs/guardrails` pin of the caller. Without the token it stays 95 (RDO-FLOOR-001).
+- `rust-quality.yml` takes `run_msrv_check`, which fails when `rust-version` differs from the toolchain file (RUST-BUILD-001, RDO-MSRV-001).
+- `rust-quality.yml`, `rust-mutation.yml`, and `rust-miri.yml` take `concurrency_suffix`.
+
 ### Changed
 
-- The CI of this repository uses the default `ci-lint` and `ci-supply-chain` images, and `security.yml` calls `devops-security-orchestrator`. The reusable workflows do not change.
+- `rust-mutation.yml` reads the pinned profile with the shared `checkout-guardrails` action.
+- The CI calls commondevops v6.28.0 with the default images, and `security.yml` calls `devops-security-orchestrator`.
+- The CI has one job `required` over all others, and `fixtures/harness/cases.yml` has the calls for the caller harness of commondevops.
+
+### Fixed
+
+- Calls for one directory no longer cancel each other when the toolchain differs (RDO-CONC-001).
+
+### Security
+
+- `tauri-build.yml` restores no npm cache when `signing` is true, because another job can write it (RDO-CACHE-001).
 
 ## [1.5.0] - 2026-12-21
 

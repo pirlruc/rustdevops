@@ -17,9 +17,9 @@ jobs:
   pins:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
-      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
 
   ops:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -29,9 +29,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
-      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
       shell_scripts: scripts/*.sh scripts/test/*.sh
       # The ci-lint image has no git, and gitleaks reads the history.
       mount_runner_git: true
@@ -47,18 +47,18 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
-      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
 
   scaffold:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
       blocking: true
-      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+      scripts_ref: 956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -67,7 +67,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
     with:
       languages: rust,actions
 
@@ -79,6 +79,9 @@ jobs:
     with:
       working_directory: fixtures/workspace
       run_machete: true
+    # A Dependabot pull request has no token and gets the default floor.
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
   # Each gate must fail on an injected fault (CI-035).
   gate-tests:
@@ -102,3 +105,20 @@ jobs:
           set -euo pipefail
           bash scripts/test/tauri-bundles.test.sh
           bash scripts/test/rust-gate.test.sh
+
+  # One required check for every other job (CI-032, CI-044). A skipped job passes,
+  # so a Dependabot pull request can still merge.
+  required:
+    if: always()
+    needs:
+      - pins
+      - ops
+      - suppressions
+      - scaffold
+      - codeql
+      - smoke
+      - gate-tests
+    permissions: {}
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@956f5016fd5c8bb80dd8bd0969c308cdd3e5b229 # v6.28.0
+    with:
+      results: ${{ toJSON(needs) }}
