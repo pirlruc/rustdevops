@@ -14,7 +14,6 @@ These cases passed before and now fail. Check them before you move the pin:
 - a stale `Cargo.lock` (RUST-BUILD-002)
 - a format, lint, test, or license fault in a workspace member below a root package
 - a Tauri build that gives no file for a requested bundle type
-- a branch name as `devops_ref` of `tauri-build.yml` (CI-034)
 
 ### Added
 

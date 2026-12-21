@@ -103,5 +103,5 @@ jobs:
       - name: Run the tests
         run: |
           set -euo pipefail
-          bash scripts/test/check-bundles.test.sh
+          bash scripts/test/tauri-bundles.test.sh
           bash scripts/test/rust-gate.test.sh

@@ -31,6 +31,8 @@ The tests are in `scripts/test/`. A new gate needs a clean case and a fault in `
 
 `tauri-build` 1.0.1 installs `libxdo-dev`. Without it the Linux bundle fails with `cannot find -lxdo`. The workflow is `workflow_call` only. This repo has no Tauri app, so a `workflow_dispatch` smoke would fail at `npm ci`. Test a change in Docker with a real Tauri project.
 
+CodeQL reports a checkout with a `*ref*` input in a reusable workflow that no job here calls (`actions/untrusted-checkout/medium`). `tauri-build` therefore checks out no scripts. Give a new workflow with scripts a self-test in this repository.
+
 Dependabot clones the private submodules with `DEPENDABOT_GITHUB_TOKEN` through the `github-private` registry (CI-056).
 
 A caller must grant every permission that the called workflow requests (CI-028, CI-031). With one missing, the run fails at startup with no jobs.

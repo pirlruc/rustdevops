@@ -114,7 +114,7 @@ echo "==> agent instructions"
 
 echo "==> script tests and injected faults (CI-035)"
 docker build -q -t rustdevops-local - >/dev/null <<'IMAGE'
-FROM rust:1.89.0-bookworm@sha256:948f9b08a66e7fe01b03a98ef1c7568292e07ec2e4fe90d88c07bb14563c84ff
+FROM rust:1.89.0-trixie@sha256:57407b378b2b6e07b48a6135a20c87cc22ea6e249c0acf6cb1833ead3cf116e9
 RUN apt-get update -qq && apt-get install -qqy --no-install-recommends jq
 IMAGE
 # The volumes keep the toolchains and the cargo tools between runs.
@@ -123,7 +123,7 @@ docker run --rm -v "${ROOT}:/src:ro" -w /src \
 	-e RUST_TOOLCHAIN=1.89.0 rustdevops-local bash -c '
 		set -euo pipefail
 		export PATH="${HOME}/.local/bin:${PATH}"
-		bash scripts/test/check-bundles.test.sh
+		bash scripts/test/tauri-bundles.test.sh
 		rustup component add rustfmt clippy llvm-tools-preview
 		bash scripts/install-cargo-tools.sh cargo-llvm-cov cargo-audit cargo-deny cargo-machete cargo-semver-checks
 		bash scripts/test/rust-gate.test.sh'
