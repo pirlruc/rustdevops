@@ -99,7 +99,7 @@ milestones:
             (CI-031).
         acceptance_criteria:
           - Every pirlruc/commondevops reusable call and literal scripts_ref pins v6.23.0 (2fe57b6a983d618da9560966d8f31cb88e3e1537) (CI-034)
-          - "ci.yml enables check_schedule_liveness and check_workflow_policy on ops-repo-ci, security.yml calls devops-security-orchestrator, and both retain job-level actions: read (CI-025, CI-029, CI-031, CI-058)"
+          - "ci.yml enables check_schedule_liveness and check_workflow_policy on ops-repo-ci, security.yml calls the shared security workflows, and both retain job-level actions: read (CI-025, CI-029, CI-031, CI-058)"
           - docs/ai-agent-handoff.md and docs/workflows.md reflect the v6.23.0 pin and enabled ops-repo-ci gates
           - sh scripts/check-ci-local.sh passes
         guardrail_refs:

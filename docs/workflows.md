@@ -17,7 +17,7 @@ Runs on pull request and on push to `main`.
 
 ## security.yml
 
-Every Friday, `devops-security-orchestrator` scans secrets, code, dependencies, and token expiry.
+Every Friday, the shared workflows scan secrets, code, and dependencies, run Scorecard (advisory), and check the token expiry.
 This repository publishes no image, so no image is scanned.
 
 ## rust-quality.yml

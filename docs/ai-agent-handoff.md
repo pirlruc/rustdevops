@@ -30,6 +30,8 @@ Dependabot clones the private submodules with `DEPENDABOT_GITHUB_TOKEN` through 
 
 A caller must grant every permission that the called workflow requests (CI-028, CI-031). With one missing, the run fails at startup with no jobs.
 
+The `ci-lint` and `ci-supply-chain` images are private packages that this repository cannot pull, so CI passes the public runner image. `devops-security-orchestrator` has no image input, so `security.yml` calls its parts.
+
 The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaffold check and keeps old values. Restore the file after a sync.
 
 *Last updated: 2026-12-21. Wave 9: current guardrails, scaffold, and shared gates.*
