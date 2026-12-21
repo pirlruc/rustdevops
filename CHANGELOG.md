@@ -7,12 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-21
+
+These cases passed before and now fail. Check them before you move the pin:
+
+- a stale `Cargo.lock` (RUST-BUILD-002)
+- a format, lint, test, or license fault in a workspace member below a root package
+- a Tauri build that gives no file for a requested bundle type
+
+### Added
+
+- `rust-quality.yml` has the optional checks `run_machete` (RUST-BUILD-003) and `run_semver_checks` (RUST-API-001).
+- Both workflows use the toolchain file of the caller. The `toolchain` input applies without one (RUST-BUILD-001).
+- `tauri-build.yml` accepts `bundle_path` and `artifact_name`.
+- CI injects one fault for each gate and requires a failure.
+
 ### Changed
 
+- The cargo tools are checksum-pinned release binaries. The job no longer compiles them.
+- cargo-llvm-cov is 0.9.4 and cargo-deny is 0.22.3.
+- `dtolnay/rust-toolchain` is gone. rustup on the runner installs the toolchain.
 - Self-CI and the weekly security run pin commondevops v6.23.0. CI also checks suppressions, the issue manifest, workflow policy, and CodeQL.
 - `docs/guardrails` and `.github/scaffold` are 1.23.0.
 - `scripts/check-ci-local.sh` runs every local check and fails when a tool is missing. `scripts/check-ci-docker.sh` is gone (CI-008).
 - Dependabot also updates the fixtures.
+- `actions/setup-node` is v7.2.0.
+
+### Security
+
+- `tauri-build.yml` passes the signing key to the build only when `signing` is true.
 
 ### Fixed
 

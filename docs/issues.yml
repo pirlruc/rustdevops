@@ -145,7 +145,7 @@ milestones:
               - CI-058
 
       - id: RDO-GATE-001
-        status: open
+        status: done
         title: "Close the gaps in the Rust and Tauri gates"
         decision: >-
           In the context of the shared Rust gates, facing checks that skip code or pass without a result, we decided to check the whole workspace against the committed lockfile with prebuilt tools, to achieve a shorter job that covers every crate, accepting that a caller with a stale lockfile turns red after an upgrade.
@@ -181,7 +181,7 @@ milestones:
             verification:
               - "sh scripts/check-ci-local.sh"
           - id: RDO-GATE-001-T2
-            status: open
+            status: done
             title: "Fix rust-quality"
             instructions:
               files:
@@ -189,7 +189,7 @@ milestones:
             verification:
               - "sh scripts/check-ci-local.sh"
           - id: RDO-GATE-001-T3
-            status: open
+            status: done
             title: "Fix tauri-build"
             instructions:
               files:

@@ -59,7 +59,7 @@ echo "==> submodule pins (SC-DEP-004)"
 sh scripts/check-submodule-pins.sh
 
 run_tool actionlint -color=false .github/workflows/*.yml
-run_tool shellcheck scripts/*.sh
+run_tool shellcheck -x scripts/*.sh scripts/test/*.sh
 
 # shfmt is not in the image. CI installs it with the same script.
 SHFMT_HOME="${TOOLS}/home"
@@ -67,10 +67,15 @@ if [ ! -x "${SHFMT_HOME}/.local/bin/shfmt" ]; then
 	HOME="${SHFMT_HOME}" PATH=/usr/bin:/bin INSTALL_ONLY=shfmt bash "${TOOLS}/scripts/install-common-tools.sh"
 fi
 echo "==> shfmt"
-"${SHFMT_HOME}/.local/bin/shfmt" --diff scripts/*.sh
+"${SHFMT_HOME}/.local/bin/shfmt" --diff scripts/*.sh scripts/test/*.sh
 
 run_tool zizmor --min-severity=low -c .github/config/zizmor.yml .github/workflows
 run_tool gitleaks detect --no-git --source . --redact
+
+echo "==> semgrep"
+uv venv -q --python 3.13 --allow-existing "${TOOLS}/sast"
+uv pip install -q --python "${TOOLS}/sast/bin/python" --no-deps --require-hashes -r "${TOOLS}/scripts/requirements.txt"
+PATH="${TOOLS}/sast/bin:${PATH}" semgrep scan --metrics=off --config p/default --error --quiet .
 
 uv venv -q --python 3.13 --allow-existing .venv
 uv pip install -q --python .venv/bin/python --require-hashes -r "${TOOLS}/scripts/scaffold-requirements.txt"
@@ -106,5 +111,21 @@ echo "==> issues manifest and guardrail packs"
 
 echo "==> agent instructions"
 .venv/bin/python .github/scaffold/scripts/render-agent-instructions.py --check --budget
+
+echo "==> script tests and injected faults (CI-035)"
+docker build -q -t rustdevops-local - >/dev/null <<'IMAGE'
+FROM rust:1.89.0-trixie@sha256:57407b378b2b6e07b48a6135a20c87cc22ea6e249c0acf6cb1833ead3cf116e9
+RUN apt-get update -qq && apt-get install -qqy --no-install-recommends jq
+IMAGE
+# The volumes keep the toolchains and the cargo tools between runs.
+docker run --rm -v "${ROOT}:/src:ro" -w /src \
+	-v rustdevops-rustup-1.89.0:/usr/local/rustup -v rustdevops-registry:/usr/local/cargo/registry \
+	-e RUST_TOOLCHAIN=1.89.0 rustdevops-local bash -c '
+		set -euo pipefail
+		export PATH="${HOME}/.local/bin:${PATH}"
+		bash scripts/test/tauri-bundles.test.sh
+		rustup component add rustfmt clippy llvm-tools-preview
+		bash scripts/install-cargo-tools.sh cargo-llvm-cov cargo-audit cargo-deny cargo-machete cargo-semver-checks
+		bash scripts/test/rust-gate.test.sh'
 
 echo "Local CI parity finished."

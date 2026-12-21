@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Inject one fault at a time into the workspace fixture. Each gate must pass on
+# the clean fixture and fail on its fault. Needs cargo and the cargo tools.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+GATE="${ROOT}/scripts/rust-gate.sh"
+WORK="$(mktemp -d)"
+trap 'rm -rf "${WORK}"' EXIT
+unset RUSTUP_TOOLCHAIN
+failed=0
+
+# expect pass|fail <name> <gate> [fault command run inside the copy] [line floor]
+expect() {
+	local want="$1" name="$2" gate="$3" fault="${4:-:}" floor="${5-95}" got=pass
+	local dir="${WORK}/${name}"
+	cp -R "${ROOT}/fixtures/workspace" "${dir}"
+	rm -rf "${dir}/target"
+	(cd "${dir}" && eval "${fault}")
+	(cd "${dir}" && COVERAGE_LINES="${floor}" bash "${GATE}" "${gate}") >"${dir}.log" 2>&1 || got=fail
+	if [[ "${got}" == "${want}" ]]; then
+		echo "ok   ${name}"
+	else
+		echo "FAIL ${name}: want ${want}, got ${got}"
+		tail -n 20 "${dir}.log"
+		failed=1
+	fi
+}
+
+for gate in fmt clippy coverage audit deny machete; do
+	expect pass "clean-${gate}" "${gate}"
+done
+expect fail fmt-member fmt "printf 'pub fn  spaced(){}\n' >>member/src/lib.rs"
+expect fail clippy-member clippy "printf 'pub fn unused_arg() { let x = 1; }\n' >>member/src/lib.rs"
+expect fail test-member coverage "sed -i 's/, 3);/, 4);/' member/src/lib.rs"
+expect fail coverage-member coverage "printf 'pub fn idle(v: i32) -> i32 {\n    v\n}\n' >>member/src/lib.rs"
+expect fail coverage-no-floor coverage ":" ""
+expect fail coverage-no-code coverage ": >src/lib.rs; : >member/src/lib.rs"
+expect fail stale-lock clippy "sed -i 's/^version = \"0.1.0\"/version = \"0.2.0\"/' Cargo.toml"
+# smallvec 1.6.0 has RUSTSEC-2021-0003.
+expect fail advisory audit "printf '\n[[package]]\nname = \"smallvec\"\nversion = \"1.6.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n' >>Cargo.lock"
+expect fail unused-dependency machete "sed -i 's/member::add(value, value)/value * 2/' src/lib.rs"
+expect fail license deny "sed -i 's/license = \"MIT\"/license = \"GPL-3.0-only\"/' member/Cargo.toml"
+
+# The baseline is the commit before the change.
+commit='git init -q . && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm base'
+export SEMVER_BASELINE=HEAD
+expect pass semver-same semver "${commit}"
+expect fail semver-break semver "${commit}; sed -i 's/pub fn double/pub fn twice/' src/lib.rs"
+
+# The toolchain file wins over the input. An empty input needs a file.
+RUST_TOOLCHAIN=0.0.0 expect pass toolchain-file toolchain "printf '[toolchain]\nchannel = \"%s\"\n' \"\$(rustc --version | cut -d' ' -f2)\" >rust-toolchain.toml"
+RUST_TOOLCHAIN='' expect fail toolchain-none toolchain
+
+exit "${failed}"
