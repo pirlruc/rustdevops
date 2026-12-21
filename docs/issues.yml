@@ -354,7 +354,7 @@ milestones:
           verification:
           - caller_harness.py push ends with a green verdict
 
-      - id: RDO-CMN-001
+      - id: RDO-CMN-002
         status: done
         title: Use the current shared gates and the shared local runner
         decision: >-
@@ -374,7 +374,7 @@ milestones:
         - CI-008
         - CI-034
         tasks:
-        - id: RDO-CMN-001-T1
+        - id: RDO-CMN-002-T1
           status: done
           title: Move the pin and replace the copied checks
           instructions:

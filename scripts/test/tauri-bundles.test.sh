@@ -40,12 +40,5 @@ for line in "cache: \${{ !inputs.signing && 'npm' || '' }}" "package-manager-cac
 		failed=1
 	}
 done
-
-# Another job can write the npm cache, so a signed build must not restore it.
-if ! grep -qF "cache: \${{ !inputs.signing && 'npm' || '' }}" "${WORKFLOW}" ||
-	! grep -qF "package-manager-cache: false" "${WORKFLOW}"; then
-	echo "FAIL a signed build restores the npm cache"
-	failed=1
-fi
 [[ "${failed}" -eq 0 ]] && echo "tauri bundle tests ok"
 exit "${failed}"
