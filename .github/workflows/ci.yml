@@ -33,6 +33,8 @@ jobs:
     with:
       scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
       shell_scripts: scripts/*.sh scripts/test/*.sh
+      # The ci-lint image has no git, and gitleaks reads the history.
+      mount_runner_git: true
       check_ignore_horizon: true
       check_schedule_liveness: true
       check_workflow_policy: true
