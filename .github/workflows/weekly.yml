@@ -1,0 +1,31 @@
+name: weekly
+
+# Self-tests of the scheduled gates. Too slow for every pull request.
+on:
+  schedule:
+    - cron: "17 7 * * 5"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: weekly-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/rust-mutation.yml # zizmor: ignore[self-repository]
+    with:
+      working_directory: fixtures/workspace
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  miri:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/rust-miri.yml # zizmor: ignore[self-repository]
+    with:
+      working_directory: fixtures/workspace
+      modules: raw

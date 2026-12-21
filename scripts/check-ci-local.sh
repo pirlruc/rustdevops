@@ -125,7 +125,7 @@ docker run --rm -v "${ROOT}:/src:ro" -w /src \
 		export PATH="${HOME}/.local/bin:${PATH}"
 		bash scripts/test/tauri-bundles.test.sh
 		rustup component add rustfmt clippy llvm-tools-preview
-		bash scripts/install-cargo-tools.sh cargo-llvm-cov cargo-audit cargo-deny cargo-machete cargo-semver-checks
+		bash scripts/install-cargo-tools.sh cargo-llvm-cov cargo-audit cargo-deny cargo-machete cargo-semver-checks cargo-mutants
 		bash scripts/test/rust-gate.test.sh'
 
 echo "Local CI parity finished."

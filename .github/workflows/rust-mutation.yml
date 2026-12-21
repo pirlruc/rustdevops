@@ -1,0 +1,129 @@
+name: Rust mutation
+
+# cargo-mutants score of the caller (RUST-TEST-004). Call it from a schedule,
+# not from a pull request.
+on:
+  workflow_call:
+    inputs:
+      working_directory:
+        description: Directory that contains Cargo.toml. Every workspace member is checked
+        type: string
+        default: .
+        required: false
+      toolchain:
+        description: Toolchain for a caller without a rust-toolchain file. The file wins (RUST-BUILD-001)
+        type: string
+        default: "1.89.0"
+        required: false
+      mutation_score:
+        description: Minimum mutation score. 0 reads mutation_score_min of the pinned rust profile, or uses 70 without guardrails_token
+        type: number
+        default: 0
+        required: false
+      mutants_args:
+        description: More arguments for cargo mutants, for example "-p my-crate"
+        type: string
+        default: ""
+        required: false
+      timeout_minutes:
+        description: Time limit of the job
+        type: number
+        default: 120
+        required: false
+      devops_ref:
+        description: Commit or tag of this repo matching the uses pin (CI-034)
+        type: string
+        default: ""
+        required: false
+    secrets:
+      checkout_token:
+        description: Optional token that can read the caller repository
+        required: false
+      guardrails_token:
+        description: Optional token that reads the private guardrails repository at the docs/guardrails pin
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: rust-mutation-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working_directory }}
+    env:
+      GATE: ${{ github.workspace }}/.rustdevops/scripts/rust-gate.sh
+      HAS_GUARDRAILS_TOKEN: ${{ secrets.guardrails_token != '' }}
+    steps:
+      - name: Check out the caller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.checkout_token || github.token }}
+          persist-credentials: false
+
+      - name: Require devops_ref for cross-repo callers
+        env:
+          REF: ${{ inputs.devops_ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "${REPO}" != "pirlruc/rustdevops" ] && [ -z "${REF}" ]; then
+            echo "CI-034: pass devops_ref equal to the uses pin" >&2
+            exit 1
+          fi
+
+      - name: Check out the rustdevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/rustdevops
+          ref: ${{ inputs.devops_ref || github.sha }}
+          path: .rustdevops
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Find the guardrails pin
+        id: pin
+        if: env.HAS_GUARDRAILS_TOKEN == 'true'
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD:docs/guardrails)"
+          echo "sha=${sha}" >>"${GITHUB_OUTPUT}"
+
+      - name: Check out the pinned rust profile
+        if: env.HAS_GUARDRAILS_TOKEN == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/guardrails
+          ref: ${{ steps.pin.outputs.sha }}
+          token: ${{ secrets.guardrails_token }}
+          path: .guardrails-pin
+          persist-credentials: false
+          sparse-checkout: rust
+
+      - name: Set up Rust
+        env:
+          RUST_TOOLCHAIN: ${{ inputs.toolchain }}
+        run: bash "${GATE}" toolchain
+
+      - name: Install cargo-mutants
+        run: bash "${GITHUB_WORKSPACE}/.rustdevops/scripts/install-cargo-tools.sh" cargo-mutants
+
+      - name: Mutate and enforce the score floor
+        env:
+          MUTATION_SCORE: ${{ inputs.mutation_score }}
+          MUTANTS_ARGS: ${{ inputs.mutants_args }}
+        run: |
+          set -euo pipefail
+          if [ "${HAS_GUARDRAILS_TOKEN}" = "true" ]; then
+            export PROFILE="${GITHUB_WORKSPACE}/.guardrails-pin/rust/profile.thresholds.yml"
+          fi
+          bash "${GATE}" mutation
