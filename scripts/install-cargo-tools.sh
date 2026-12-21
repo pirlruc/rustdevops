@@ -31,6 +31,11 @@ install_tool() {
 		url=${GITHUB}/bnjbvr/cargo-machete/releases/download/v0.10.1/cargo-machete-v0.10.1-x86_64-unknown-linux-musl.tar.gz
 		sum=785d381985140ffa172246d82089adeb7f2eb9c774d961c48f77a4494023afb5
 		;;
+	cargo-mutants)
+		# The project has no musl build. This one needs glibc 2.39 (Ubuntu 24.04).
+		url=${GITHUB}/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz
+		sum=dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e
+		;;
 	cargo-semver-checks)
 		url=${GITHUB}/obi1kenobi/cargo-semver-checks/releases/download/v0.52.0/cargo-semver-checks-x86_64-unknown-linux-musl.tar.gz
 		sum=4fc67b86b97db25d0bb8b0b0b90210cdf59289c19af5b2ab75e1f6b6c2afc771

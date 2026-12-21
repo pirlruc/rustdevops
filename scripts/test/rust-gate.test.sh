@@ -52,4 +52,22 @@ expect fail semver-break semver "${commit}; sed -i 's/pub fn double/pub fn twice
 RUST_TOOLCHAIN=0.0.0 expect pass toolchain-file toolchain "printf '[toolchain]\nchannel = \"%s\"\n' \"\$(rustc --version | cut -d' ' -f2)\" >rust-toolchain.toml"
 RUST_TOOLCHAIN='' expect fail toolchain-none toolchain
 
+export MIRI_TOOLCHAIN=nightly-2026-12-12
+MIRI_MODULES=raw expect pass miri-clean miri
+MIRI_MODULES=raw expect fail miri-undefined-behaviour miri "sed -i 's/as_ptr()/as_ptr().add(9)/' member/src/raw.rs"
+MIRI_MODULES='raw nothing' expect fail miri-no-test miri
+MIRI_MODULES='' expect fail miri-no-module miri
+MIRI_MODULES=raw MIRI_TOOLCHAIN=nightly expect fail miri-floating-toolchain miri
+
+weak="sed -i 's/assert_eq!(add(1, 2), 3);/add(1, 2);/; s/pub mod raw;//' member/src/lib.rs"
+expect pass mutation-clean mutation
+MUTANTS_ARGS='-p member' expect fail mutation-weak-test mutation "${weak}"
+MUTATION_SCORE=101 expect fail mutation-bad-floor mutation
+MUTANTS_ARGS='-f none.rs' expect fail mutation-nothing mutation
+expect fail mutation-broken-test mutation "sed -i 's/, 3);/, 4);/' member/src/lib.rs"
+echo 'mutation_score_min: 100  # test' >"${WORK}/profile.yml"
+PROFILE="${WORK}/profile.yml" expect pass mutation-profile mutation
+echo 'other: 1' >"${WORK}/profile.yml"
+PROFILE="${WORK}/profile.yml" expect fail mutation-profile-without-key mutation
+
 exit "${failed}"

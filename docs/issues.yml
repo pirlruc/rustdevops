@@ -33,7 +33,7 @@ milestones:
               - actionlint .github/workflows/tauri-build.yml
 
       - id: RDO-TOOLS-001
-        status: open
+        status: done
         title: Add machete, semver-checks, mutants, and Miri
         decision: >-
           In the context of a Rust caller, facing tools the guardrails now
@@ -59,13 +59,15 @@ milestones:
           - RUST-SEC-005
         tasks:
           - id: RDO-TOOLS-001-T1
-            status: open
+            status: done
             title: Add the four jobs
             instructions:
               files:
                 - .github/workflows/rust-quality.yml
+                - .github/workflows/rust-mutation.yml
+                - .github/workflows/rust-miri.yml
             verification:
-              - actionlint .github/workflows/rust-quality.yml
+              - sh scripts/check-ci-local.sh
 
   - name: Wave 6
     epics:

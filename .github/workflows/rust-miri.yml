@@ -1,0 +1,92 @@
+name: Rust Miri
+
+# Miri on the modules that hold unsafe blocks (RUST-SEC-005). Miri does not run
+# a call into C.
+on:
+  workflow_call:
+    inputs:
+      working_directory:
+        description: Directory that contains Cargo.toml. Every workspace member is checked
+        type: string
+        default: .
+        required: false
+      modules:
+        description: Space-separated modules that hold unsafe blocks, as test name filters. A module without a test fails
+        type: string
+        required: true
+      miri_toolchain:
+        description: Dated nightly that has the miri component
+        type: string
+        default: nightly-2026-12-12
+        required: false
+      miri_flags:
+        description: Value of MIRIFLAGS, for example -Zmiri-tree-borrows
+        type: string
+        default: ""
+        required: false
+      timeout_minutes:
+        description: Time limit of the job
+        type: number
+        default: 60
+        required: false
+      devops_ref:
+        description: Commit or tag of this repo matching the uses pin (CI-034)
+        type: string
+        default: ""
+        required: false
+    secrets:
+      checkout_token:
+        description: Optional token that can read the caller repository
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: rust-miri-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
+  cancel-in-progress: true
+
+jobs:
+  miri:
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working_directory }}
+    env:
+      GATE: ${{ github.workspace }}/.rustdevops/scripts/rust-gate.sh
+    steps:
+      - name: Check out the caller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.checkout_token || github.token }}
+          persist-credentials: false
+
+      - name: Require devops_ref for cross-repo callers
+        env:
+          REF: ${{ inputs.devops_ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "${REPO}" != "pirlruc/rustdevops" ] && [ -z "${REF}" ]; then
+            echo "CI-034: pass devops_ref equal to the uses pin" >&2
+            exit 1
+          fi
+
+      - name: Check out the rustdevops scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: pirlruc/rustdevops
+          ref: ${{ inputs.devops_ref || github.sha }}
+          path: .rustdevops
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Run Miri
+        env:
+          MIRI_MODULES: ${{ inputs.modules }}
+          MIRI_TOOLCHAIN: ${{ inputs.miri_toolchain }}
+          MIRIFLAGS: ${{ inputs.miri_flags }}
+        run: bash "${GATE}" miri

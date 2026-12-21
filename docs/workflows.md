@@ -23,6 +23,10 @@ Runs on pull request and on push to `main`.
 Every Friday, the shared workflows scan secrets, code, and dependencies, run Scorecard (advisory), and check the token expiry.
 This repository publishes no image, so no image is scanned.
 
+## weekly.yml
+
+Every Friday, `rust-mutation.yml` and `rust-miri.yml` run on `fixtures/workspace`.
+
 ## rust-quality.yml
 
 | Order | Step | Input | Fails when |
@@ -38,6 +42,20 @@ This repository publishes no image, so no image is scanned.
 Steps 6 and 7 run only when their input is true. The public API step compares with `semver_baseline`, or with crates.io when that is empty. cargo-semver-checks needs a newer compiler, so that step uses its own toolchain and does not change the one of the caller.
 
 The cargo tools are release binaries, checked by SHA-256.
+
+## rust-mutation.yml
+
+Runs cargo-mutants on the workspace. Call it from a schedule, not from a pull request.
+
+The score is the share of caught and timed-out mutants. Mutants that do not compile do not count. The job fails when the score is under the floor, when no mutant was scored, or when the tests fail before any mutation.
+
+The floor is `mutation_score` when it is over 0. Otherwise it is `mutation_score_min` of the rust profile at the `docs/guardrails` pin of the caller, when the caller passes the secret `guardrails_token`. Without both it is 70. `mutants_args` limits a long run, for example to one package.
+
+## rust-miri.yml
+
+Runs the tests of each module in `modules` with Miri. List the modules that hold unsafe blocks. Each entry is a filter on the test names. The job fails when Miri finds undefined behavior or when an entry matches no test.
+
+`miri_toolchain` must be a dated nightly. Miri cannot run a call into C.
 
 ## tauri-build.yml
 

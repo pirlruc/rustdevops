@@ -6,7 +6,7 @@ Reusable Rust quality and Tauri Linux bundle workflows. Callers pin a commit or 
 
 | Item | Value |
 |------|-------|
-| Published tag | 1.3.0 (`9d9177e06147e390d51d1f506f9897272fc89cc7`) |
+| Published tag | 1.4.0 (`c537167f387935c9d4aea70fe8337e0793e93589`). 1.5.0 follows with this change |
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
 | commondevops | v6.23.0 (`2fe57b6a983d618da9560966d8f31cb88e3e1537`) |
@@ -26,6 +26,8 @@ It needs Docker, git, npm, and uv, and it fails when one is missing. The policy 
 cargo-semver-checks 0.52 needs rustc 1.93, so `rust-gate.sh` gives it a separate toolchain and a fresh target directory.
 
 `cargo llvm-cov report` as a second step leaves out the workspace members. `rust-gate.sh` reads one JSON report.
+
+The Miri nightly is pinned in `rust-miri.yml`, `weekly.yml` uses that default, and `rust-gate.test.sh` names it again. Check that a new date has the miri component. The cargo-mutants binary needs glibc 2.39, so the local test image is Debian trixie.
 
 The tests are in `scripts/test/`. A new gate needs a clean case and a fault in `rust-gate.test.sh`. The default toolchain is 1.89.0 because `rusqlite` 0.41, which bundles the patched SQLite, needs it.
 

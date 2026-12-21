@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-21
+
+### Added
+
+- `rust-mutation.yml` runs cargo-mutants and fails under the score floor (RUST-TEST-004). A run without a scored mutant fails.
+- `rust-miri.yml` runs Miri on the modules that hold unsafe blocks (RUST-SEC-005). A module without a test fails.
+- `weekly.yml` runs both on the fixture of this repository.
+
 ## [1.4.0] - 2026-12-21
 
 These cases passed before and now fail. Check them before you move the pin:

@@ -99,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/rust-gate.sh toolchain
-          bash scripts/install-cargo-tools.sh cargo-llvm-cov cargo-audit cargo-deny cargo-machete cargo-semver-checks
+          bash scripts/install-cargo-tools.sh cargo-llvm-cov cargo-audit cargo-deny cargo-machete cargo-semver-checks cargo-mutants
       - name: Run the tests
         run: |
           set -euo pipefail
