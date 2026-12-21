@@ -7,9 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
+### Stricter gates
+
+These cases passed before and now fail. Check them before you move the pin:
+
+- `tauri-build.yml` with `signing: true` needs a non-empty `.sig` file next to each bundle. The Tauri CLI signs nothing, and succeeds, when `createUpdaterArtifacts` is off (SC-SIGN-004, RDO-SIGCHECK-001).
+- `modules`, `mutants_args`, and `bundles` on several lines: every line after the first was skipped. Each entry now counts (RDO-COMPLETE-001).
+
+### Added
+
+- `rust-quality.yml`, `rust-mutation.yml`, and `rust-miri.yml` take `cargo_features`: `all`, or a list. Clippy, coverage, deny, mutation, and Miri use it. Without it, the clippy step warns about each feature that the default set leaves off (RDO-FEATURES-001).
+
 ### Changed
 
-- The caller harness and `weekly.yml` run `tauri-build.yml` to the end with `fixtures/tauri`, a stand-in for the Tauri CLI. The reusable workflows do not change (RDO-TAURITEST-001).
+- The CI pins commondevops v6.29.0 and runs the suppression check of the pin (RDO-CMN-003).
+- The caller harness and `weekly.yml` run `tauri-build.yml` to the end with `fixtures/tauri`, a stand-in for the Tauri CLI. It writes a signature when it has the key (RDO-TAURITEST-001).
 
 ## [1.6.0] - 2026-12-21
 

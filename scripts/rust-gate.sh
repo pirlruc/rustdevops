@@ -10,11 +10,40 @@
 #   PROFILE          rust profile.thresholds.yml at the pin of the caller, or empty
 #   MUTANTS_ARGS     more arguments for cargo mutants, for example -p my-crate
 #   MIRI_TOOLCHAIN   dated nightly for miri
-#   MIRI_MODULES     space-separated modules that hold unsafe blocks
+#   MIRI_MODULES     modules that hold unsafe blocks
+#   CARGO_FEATURES   "all", a list such as "member/extra other", or empty for the default features
+# A list takes spaces and line breaks.
 set -euo pipefail
 
 # cargo-semver-checks 0.52.0 needs rustc 1.93 or later, for any MSRV.
 SEMVER_TOOLCHAIN=1.93.0
+
+# Split a list on spaces and line breaks into the array named by $1.
+read_list() {
+	read -r -d '' -a "$1" <<<"${2:-}" || true
+}
+
+# Feature arguments for cargo, from CARGO_FEATURES (RDO-FEATURES-001).
+FEATURES=()
+read_list wanted "${CARGO_FEATURES:-}"
+if [[ "${wanted[*]:-}" == all ]]; then
+	FEATURES=(--all-features)
+elif [[ ${#wanted[@]} -gt 0 ]]; then
+	FEATURES=(--features "$(printf '%s\n' "${wanted[@]}" | paste -sd, -)")
+fi
+
+# Without CARGO_FEATURES, name each feature of a member that the default set leaves off.
+warn_features() {
+	local off set="${CARGO_FEATURES:-}"
+	[[ -z "${set//[[:space:]]/}" ]] || return 0
+	off="$(cargo metadata --no-deps --format-version 1 | jq -r '
+		.workspace_members as $members | .packages[] | select(.id as $id | $members | index($id))
+		| .name as $name | (.features.default // []) as $on
+		| .features | keys[] | select(. != "default" and (($on | index(.)) | not)) | "\($name)/\(.)"')"
+	if [[ -n "${off}" ]]; then
+		echo "::warning::RUST-BUILD-001: these features are not checked: $(tr '\n' ' ' <<<"${off}")Set cargo_features" >&2
+	fi
+}
 
 # Print the toolchain file of the caller, or nothing. rustup reads it from the
 # current directory or a parent.
@@ -99,7 +128,7 @@ coverage() {
 	# One call. A separate "llvm-cov report" leaves out the workspace members.
 	local report lines
 	report="$(mktemp)"
-	cargo llvm-cov --workspace --locked --json --summary-only --output-path "${report}"
+	cargo llvm-cov --workspace --locked "${FEATURES[@]}" --json --summary-only --output-path "${report}"
 	lines="$(jq -r '.data[0].totals.lines | "\(.count) \(.percent)"' "${report}")"
 	jq -r '.data[0].files[] | "\(.summary.lines.percent * 100 | round / 100)%  \(.filename)"' "${report}"
 	if [[ ! "${lines}" =~ ^[1-9][0-9]*\ [0-9.]+$ ]]; then
@@ -129,9 +158,9 @@ semver() {
 mutation() {
 	local floor args=() status=0 caught missed
 	floor="$(read_floor RUST-TEST-004 "${MUTATION_SCORE:-0}" mutation_score_min 70)" || exit 1
-	read -r -a args <<<"${MUTANTS_ARGS:-}"
+	read_list args "${MUTANTS_ARGS:-}"
 	rm -rf mutants.out
-	cargo mutants --workspace --colors never --cargo-arg=--locked "${args[@]}" || status=$?
+	cargo mutants --workspace --colors never --cargo-arg=--locked "${FEATURES[@]}" "${args[@]}" || status=$?
 	# 2 means missed mutants and 3 means timeouts. The score judges both.
 	if [[ ! "${status}" =~ ^[023]$ ]]; then
 		echo "::error::RUST-TEST-004: cargo mutants failed with ${status}" >&2
@@ -160,7 +189,7 @@ mutation() {
 # RUST-SEC-005. A module without a test passes in Miri, so count the tests.
 miri() {
 	local modules=() module log passed
-	read -r -a modules <<<"${MIRI_MODULES:-}"
+	read_list modules "${MIRI_MODULES:-}"
 	if [[ ${#modules[@]} -eq 0 ]]; then
 		echo "::error::RUST-SEC-005: name the modules that hold unsafe blocks" >&2
 		exit 1
@@ -172,7 +201,7 @@ miri() {
 	rustup toolchain install "${MIRI_TOOLCHAIN}" --profile minimal --component miri,rust-src --no-self-update
 	log="$(mktemp)"
 	for module in "${modules[@]}"; do
-		cargo "+${MIRI_TOOLCHAIN}" miri test --workspace --locked -- "${module}" | tee "${log}"
+		cargo "+${MIRI_TOOLCHAIN}" miri test --workspace --locked "${FEATURES[@]}" -- "${module}" | tee "${log}"
 		passed="$(awk '/^test result: ok/ { sum += $4 } END { print sum + 0 }' "${log}")"
 		if [[ "${passed}" -eq 0 ]]; then
 			echo "::error::RUST-SEC-005: no test ran for ${module}" >&2
@@ -186,10 +215,13 @@ case "${1:-}" in
 toolchain) setup_toolchain ;;
 msrv) msrv ;;
 fmt) cargo fmt --all --check ;;
-clippy) cargo clippy --workspace --all-targets --locked -- -D warnings ;;
+clippy)
+	warn_features
+	cargo clippy --workspace --all-targets --locked "${FEATURES[@]}" -- -D warnings
+	;;
 coverage) coverage ;;
 audit) cargo audit ;;
-deny) cargo deny --workspace --locked check ;;
+deny) cargo deny --workspace --locked "${FEATURES[@]}" check ;;
 machete) cargo machete ;;
 semver) semver ;;
 mutation) mutation ;;

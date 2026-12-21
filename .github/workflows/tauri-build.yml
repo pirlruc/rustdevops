@@ -9,7 +9,7 @@ on:
         default: .
         required: false
       bundles:
-        description: Comma-separated Tauri bundle types
+        description: Tauri bundle types, separated by commas, spaces, or line breaks
         type: string
         default: deb
         required: false
@@ -34,7 +34,7 @@ on:
         default: "24"
         required: false
       signing:
-        description: Require TAURI_SIGNING_PRIVATE_KEY. When false, the build does not receive the key
+        description: Require TAURI_SIGNING_PRIVATE_KEY and a .sig file for each bundle. When false, the build does not receive the key
         type: boolean
         default: false
         required: false
@@ -129,15 +129,20 @@ jobs:
           BUNDLES: ${{ inputs.bundles }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.signing && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.signing && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
-        run: npm run tauri build -- --bundles "${BUNDLES}" -- --locked
+        run: |
+          set -euo pipefail
+          bundles="$(tr -s ', \n' ',,,' <<<"${BUNDLES}" | sed 's/^,//; s/,$//')"
+          npm run tauri build -- --bundles "${bundles}" -- --locked
 
       - name: Require every requested bundle
         env:
           BUNDLES: ${{ inputs.bundles }}
           BUNDLE_DIR: ${{ inputs.frontend_directory }}/${{ inputs.bundle_path }}
+          SIGNING: ${{ inputs.signing }}
         run: |
           set -euo pipefail
-          IFS=', ' read -r -a types <<<"${BUNDLES}"
+          # Commas, spaces, and line breaks separate the types.
+          read -r -d '' -a types < <(tr ',' ' ' <<<"${BUNDLES}") || true
           if [[ ${#types[@]} -eq 0 ]]; then
             echo "::error::no bundle type was requested" >&2
             exit 1
@@ -156,9 +161,17 @@ jobs:
             if [[ -z "${found}" ]]; then
               echo "::error::no ${pattern} in ${BUNDLE_DIR}/${type}. A Cargo workspace needs bundle_path" >&2
               status=1
-            else
-              echo "${found}"
+              continue
             fi
+            echo "${found}"
+            # The Tauri CLI signs nothing, and succeeds, when the updater is off.
+            [[ "${SIGNING}" == "true" ]] || continue
+            while IFS= read -r bundle; do
+              if [[ ! -s "${bundle}.sig" ]]; then
+                echo "::error::signing is true and ${bundle}.sig is missing or empty. Turn on createUpdaterArtifacts" >&2
+                status=1
+              fi
+            done <<<"${found}"
           done
           exit "${status}"
 

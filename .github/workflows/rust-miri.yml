@@ -11,7 +11,7 @@ on:
         default: .
         required: false
       modules:
-        description: Space-separated modules that hold unsafe blocks, as test name filters. A module without a test fails
+        description: Modules that hold unsafe blocks, separated by spaces or line breaks, as test name filters. A module without a test fails
         type: string
         required: true
       miri_toolchain:
@@ -28,6 +28,11 @@ on:
         description: Time limit of the job
         type: number
         default: 60
+        required: false
+      cargo_features:
+        description: '"all", or the features to check, such as "member/extra other". Empty checks the default features and warns about the others'
+        type: string
+        default: ""
         required: false
       concurrency_suffix:
         description: Distinguishes parallel calls for one directory and toolchain in one run (CI-058)
@@ -62,6 +67,7 @@ jobs:
         working-directory: ${{ inputs.working_directory }}
     env:
       GATE: ${{ github.workspace }}/.rustdevops/scripts/rust-gate.sh
+      CARGO_FEATURES: ${{ inputs.cargo_features }}
     steps:
       - name: Check out the caller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
