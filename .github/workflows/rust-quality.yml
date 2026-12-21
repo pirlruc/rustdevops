@@ -26,7 +26,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: rust-quality-${{ github.workflow }}-${{ github.ref }}
+  group: rust-quality-${{ github.workflow }}-${{ github.ref }}-${{ inputs.working_directory }}
   cancel-in-progress: true
 
 jobs:

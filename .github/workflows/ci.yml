@@ -8,23 +8,71 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  ci:
+  # Token-free, so a Dependabot pull request gets this required check (CI-024).
+  pins:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    with:
+      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+
+  ops:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
       packages: read
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@a2af891c6d05fe2790bc5ddf761252c95185ce5f # v6.10.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
     with:
-      scripts_ref: a2af891c6d05fe2790bc5ddf761252c95185ce5f
+      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
       shell_scripts: scripts/*.sh
+      # The default ci-lint image is a private package that this repository
+      # cannot pull. The public runner image installs the same pinned tools.
       container_image: ghcr.io/catthehacker/ubuntu:act-24.04@sha256:dff4ec57d90046a7283aafc314298380be82bfeccb9ad0f1b36c4ebe74aabe78
       mount_runner_git: false
       install_runner_packages: true
+      check_ignore_horizon: true
+      check_schedule_liveness: true
+      check_workflow_policy: true
+      check_workflow_jobs: true
+      pinned_link_lint: true
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  suppressions:
+    permissions:
+      contents: read
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    with:
+      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+
+  scaffold:
+    permissions:
+      contents: read
+      issues: read
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    with:
+      blocking: true
+      scripts_ref: 2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    secrets:
+      packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
+
+  codeql:
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@2fe57b6a983d618da9560966d8f31cb88e3e1537 # v6.23.0
+    with:
+      languages: rust,actions
 
   smoke:
     permissions:
