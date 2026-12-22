@@ -590,3 +590,118 @@ milestones:
             - .github/workflows/ci.yml
           verification:
           - sh scripts/check-ci-local.sh
+      - id: RDO-PROFILE-001
+        status: done
+        title: Run doctests, require unsafe comments, and tie the fallbacks to the profile
+        decision: >-
+          In the context of a shared Rust gate, facing doc examples that
+          never run and unsafe blocks without a stated invariant, we
+          decided rust-quality runs cargo test --doc and adds the clippy
+          lint undocumented_unsafe_blocks on top of the caller's config,
+          to achieve RUST-TEST-001 and RUST-SEC-001 for every caller,
+          accepting that callers with a broken doc example or an
+          undocumented unsafe block now fail.
+        overview:
+          problem: >-
+            cargo llvm-cov on stable runs no doctest, and no step runs
+            cargo test --doc. An unsafe block without a SAFETY comment
+            passes clippy. The fallback floors are copied numbers that no
+            test compares with the profile. machete can be off without a
+            word.
+          goal: >-
+            A broken doctest and an undocumented unsafe block fail, the
+            fallbacks match the pinned profile, and an off machete warns.
+        acceptance_criteria:
+        - A failing doctest fails the gate, and a workspace without a library target skips it with a message
+        - An unsafe block without a SAFETY comment fails clippy
+        - A test fails when a fallback number differs from the pinned rust profile
+        - run_machete false prints a warning that names RUST-BUILD-003
+        guardrail_refs:
+        - RUST-TEST-001
+        - RUST-SEC-001
+        - RUST-BUILD-003
+        - CI-022
+        - CI-035
+        - CI-051
+        tasks:
+        - id: RDO-PROFILE-001-T1
+          status: done
+          title: Add the doctest gate
+          instructions:
+            files:
+            - scripts/rust-gate.sh
+            - .github/workflows/rust-quality.yml
+            - scripts/test/rust-gate.test.sh
+          verification:
+          - sh scripts/check-ci-local.sh
+        - id: RDO-PROFILE-001-T2
+          status: done
+          title: Require a comment on each unsafe block
+          instructions:
+            files:
+            - scripts/rust-gate.sh
+            - scripts/test/rust-gate.test.sh
+          verification:
+          - sh scripts/check-ci-local.sh
+        - id: RDO-PROFILE-001-T3
+          status: done
+          title: Test the fallbacks against the profile and warn on an off gate
+          instructions:
+            files:
+            - scripts/test/profile.test.sh
+            - .github/workflows/rust-quality.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+      - id: RDO-RETAIN-001
+        status: done
+        title: Keep Tauri bundles for one day
+        decision: >-
+          In the context of Tauri bundles uploaded as Actions artifacts,
+          facing a retention of 14 days, we decided the org value of 1
+          day, to achieve the storage rule of the profile, accepting
+          that a caller attaches a bundle to a release in the same run.
+        overview:
+          problem: >-
+            tauri-build keeps bundles for 14 days. The CI profile sets
+            actions_artifact_retention_days to 1.
+          goal: >-
+            Bundles expire after 1 day.
+        acceptance_criteria:
+        - Every upload in this repository keeps its artifact for 1 day
+        guardrail_refs:
+        - CI-041
+        tasks:
+        - id: RDO-RETAIN-001-T1
+          status: done
+          title: Set retention-days to 1
+          instructions:
+            files:
+            - .github/workflows/tauri-build.yml
+          verification:
+          - sh scripts/check-ci-local.sh
+      - id: RDO-CMN-004
+        status: done
+        title: Move to commondevops v6.31.0 and correct stale text
+        overview:
+          problem: >-
+            The workflows pin commondevops v6.30.0. The handoff names the
+            previous tag as the release commit and has two footers. The
+            weekly comment says the fixture signs nothing.
+          goal: >-
+            One pin at v6.31.0 and correct text.
+        acceptance_criteria:
+        - Every commondevops pin is v6.31.0
+        - The handoff and weekly.yml describe the current behaviour
+        guardrail_refs:
+        - CI-034
+        tasks:
+        - id: RDO-CMN-004-T1
+          status: done
+          title: Move the pin and fix the text
+          instructions:
+            files:
+            - .github/workflows/ci.yml
+            - .github/workflows/weekly.yml
+            - docs/ai-agent-handoff.md
+          verification:
+          - sh scripts/check-ci-local.sh

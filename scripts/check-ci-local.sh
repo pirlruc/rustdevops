@@ -17,6 +17,9 @@ if [ "$(grep -rhoE 'pirlruc/commondevops/[^@]+@[0-9a-f]{40}' .github/workflows |
 	exit 1
 fi
 
+echo "==> fallback floors equal the pinned profile (CI-022)"
+bash scripts/test/profile-drift.sh
+
 echo "==> script tests and injected faults (CI-035)"
 bash scripts/test/tauri-bundles.test.sh
 docker build -q -t rustdevops-local - >/dev/null <<'IMAGE'
@@ -33,5 +36,5 @@ docker run --rm -v "${ROOT}:/src:ro" -w /src \
 		bash scripts/install-cargo-tools.sh cargo-llvm-cov cargo-audit cargo-deny cargo-machete cargo-semver-checks cargo-mutants
 		bash scripts/test/rust-gate.test.sh'
 
-# gate-tests and the gates of smoke ran above with Rust 1.89.0.
-sh scripts/run-ops-local.sh .github/workflows/ci.yml --skip smoke gate-tests
+# gate-tests, profile, and the gates of smoke ran above, with Rust 1.89.0.
+sh scripts/run-ops-local.sh .github/workflows/ci.yml --skip smoke gate-tests profile

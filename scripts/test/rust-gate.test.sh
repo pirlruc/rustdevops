@@ -27,7 +27,7 @@ expect() {
 	fi
 }
 
-for gate in fmt clippy coverage audit deny machete; do
+for gate in fmt clippy coverage doctest audit deny machete; do
 	expect pass "clean-${gate}" "${gate}"
 done
 expect fail fmt-member fmt "printf 'pub fn  spaced(){}\n' >>member/src/lib.rs"
@@ -35,6 +35,15 @@ expect fail clippy-member clippy "printf 'pub fn unused_arg() { let x = 1; }\n' 
 expect fail test-member coverage "sed -i 's/, 3);/, 4);/' member/src/lib.rs"
 expect fail coverage-member coverage "printf 'pub fn idle(v: i32) -> i32 {\n    v\n}\n' >>member/src/lib.rs"
 expect fail coverage-no-floor coverage ":" ""
+# RUST-TEST-001. llvm-cov on stable runs no doctest, so the doctest gate does.
+expect fail doctest-broken doctest "printf '/// \x60\x60\x60\n/// assert_eq!(member::add(1, 1), 3);\n/// \x60\x60\x60\npub fn documented() {}\n' >>member/src/lib.rs"
+expect pass doctest-no-library doctest "rm -rf src member Cargo.lock && printf '[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n' >Cargo.toml && mkdir src && echo 'fn main() {}' >src/main.rs"
+grep -q 'no library target' "${WORK}/doctest-no-library.log" || {
+	echo "FAIL doctest-no-library: the skip is not reported"
+	failed=1
+}
+# RUST-SEC-001. An unsafe block states its invariant.
+expect fail clippy-unsafe-comment clippy "sed -i '/SAFETY/d' member/src/raw.rs; test \"\$(grep -c SAFETY member/src/raw.rs)\" = 0"
 expect fail coverage-no-code coverage ": >src/lib.rs; : >member/src/lib.rs"
 expect fail stale-lock clippy "sed -i 's/^version = \"0.1.0\"/version = \"0.2.0\"/' Cargo.toml"
 # smallvec 1.6.0 has RUSTSEC-2021-0003.

@@ -7,9 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-22
+
+### Stricter gates
+
+These cases passed before and now fail. Check them before you move the pin:
+
+- `rust-quality` runs the doctests. `cargo llvm-cov` on stable runs none, so a failing doc example passed (RUST-TEST-001, RDO-PROFILE-001).
+- Clippy adds `clippy::undocumented_unsafe_blocks` on top of the caller's lints. An `unsafe` block without a `// SAFETY:` comment fails under `-D warnings` (RUST-SEC-001, CI-051).
+
+### Added
+
+- `rust-quality` warns when `run_machete` is false, because the rust profile requires it (RUST-BUILD-003).
+- The `profile` job of `ci.yml` fails when a fallback floor of `rust-gate.sh` differs from the pinned rust profile (CI-022).
+
 ### Changed
 
-- Pins commondevops v6.30.0 (CI-034). The `checkout-guardrails` action in the reusables is unchanged from v6.29.0, so callers see no difference.
+- `tauri-build` keeps the bundle artifact for 1 day instead of 14 (CI-041, RDO-RETAIN-001). Attach a bundle to a release in the same run.
+- Pins commondevops v6.31.0 (CI-034). The `checkout-guardrails` action in the reusables is unchanged since v6.29.0.
+
+### Fixed
+
+- The comment of the signed build in `weekly.yml` said that the fixture signs nothing. Since 1.7.0 it writes a placeholder signature.
 
 ## [1.7.0] - 2026-12-21
 

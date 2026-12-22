@@ -17,6 +17,7 @@ Runs on pull request and on push to `main`.
 | codeql | `common-codeql` for Rust and Actions |
 | smoke | `rust-quality.yml` on `fixtures/workspace`, a root package with one member |
 | gate-tests | Tests of the scripts, with one injected fault for each gate |
+| profile | `scripts/test/profile-drift.sh`: each fallback floor of `rust-gate.sh` equals the pinned rust profile (CI-022). Needs `GUARDRAILS_READ_TOKEN`, so Dependabot pull requests skip it |
 | required | Passes when no other job failed. A job that was skipped counts as passed |
 
 ## security.yml
@@ -34,16 +35,19 @@ Every Friday, `rust-mutation.yml` and `rust-miri.yml` run on `fixtures/workspace
 | --- | --- | --- | --- |
 | 0 | Minimum Rust version | `run_msrv_check` | `rust-version` of a member is missing or differs from the toolchain file, or there is no toolchain file |
 | 1 | Format | none | `cargo fmt` would change a member |
-| 2 | Clippy | none | A member has a warning, or `Cargo.lock` is stale |
+| 2 | Clippy | none | A member has a warning, an `unsafe` block has no `// SAFETY:` comment, or `Cargo.lock` is stale |
 | 3 | Test with coverage | `coverage_lines` | A test fails, or the line coverage of the workspace is under the floor |
-| 4 | Audit | none | `cargo audit` finds a vulnerability |
-| 5 | Deny | none | An advisory, a license, a ban, or a source breaks `deny.toml` |
-| 6 | Unused dependencies | `run_machete` | A dependency is unused |
-| 7 | Public API | `run_semver_checks`, `semver_baseline` | The public API breaks without a major version |
+| 4 | Doctests | none | A doc example fails. A workspace without a library target has none, and the step says so |
+| 5 | Audit | none | `cargo audit` finds a vulnerability |
+| 6 | Deny | none | An advisory, a license, a ban, or a source breaks `deny.toml` |
+| 7 | Unused dependencies | `run_machete` | A dependency is unused |
+| 8 | Public API | `run_semver_checks`, `semver_baseline` | The public API breaks without a major version |
 
-Steps 0, 6, and 7 run only when their input is true. The public API step compares with `semver_baseline`, or with crates.io when that is empty. cargo-semver-checks needs a newer compiler, so that step uses its own toolchain and does not change the one of the caller.
+Steps 0, 7, and 8 run only when their input is true. The job warns when `run_machete` is false, because the rust profile requires it (RUST-BUILD-003).
 
-The coverage floor is `coverage_lines` when it is over 0. Otherwise it is `statement_coverage` of the rust profile at the `docs/guardrails` pin of the caller, when the caller passes the secret `guardrails_token`. Without both it is 95.
+Clippy adds `clippy::undocumented_unsafe_blocks` on top of the caller's lints, so each `unsafe` block states its invariant (RUST-SEC-001, CI-051). `cargo llvm-cov` on a stable toolchain runs no doctest, so step 4 runs them (RUST-TEST-001). The public API step compares with `semver_baseline`, or with crates.io when that is empty. cargo-semver-checks needs a newer compiler, so that step uses its own toolchain and does not change the one of the caller.
+
+The coverage floor is `coverage_lines` when it is over 0. Otherwise it is `statement_coverage` of the rust profile at the `docs/guardrails` pin of the caller, when the caller passes the secret `guardrails_token`. Without both it is 95, the org default. The `profile` job of `ci.yml` fails when that number differs from the pinned profile.
 
 The cargo tools are release binaries, checked by SHA-256.
 
@@ -73,7 +77,7 @@ Runs the tests of each module in `modules` with Miri. List the modules that hold
 
 ## tauri-build.yml
 
-Builds a Linux bundle and uploads it as `artifact_name`. The build fails when `Cargo.lock` is stale or when a bundle type in `bundles` gives no file.
+Builds a Linux bundle and uploads it as `artifact_name`, kept for 1 day (CI-041). A caller that needs the bundle later attaches it to a release in the same run. The build fails when `Cargo.lock` is stale or when a bundle type in `bundles` gives no file.
 
 Set `bundle_path` when `src-tauri` is a member of a Cargo workspace, because the bundle is then in the target directory of the workspace. Give parallel calls different values for `artifact_name`.
 

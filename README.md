@@ -9,9 +9,9 @@ jobs:
   rust-quality:
     permissions:
       contents: read
-    uses: pirlruc/rustdevops/.github/workflows/rust-quality.yml@1.7.0
+    uses: pirlruc/rustdevops/.github/workflows/rust-quality.yml@1.8.0
     with:
-      devops_ref: 1.7.0
+      devops_ref: 1.8.0
 ```
 
 The `rust-toolchain.toml` of the caller sets the toolchain. Without that file it is Rust 1.89.0, or the `toolchain` input. WebKit libraries for a Tauri bundle are installed on the GitHub runner.
