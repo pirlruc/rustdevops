@@ -591,7 +591,7 @@ milestones:
           verification:
           - sh scripts/check-ci-local.sh
       - id: RDO-PROFILE-001
-        status: open
+        status: done
         title: Run doctests, require unsafe comments, and tie the fallbacks to the profile
         decision: >-
           In the context of a shared Rust gate, facing doc examples that
@@ -625,7 +625,7 @@ milestones:
         - CI-051
         tasks:
         - id: RDO-PROFILE-001-T1
-          status: open
+          status: done
           title: Add the doctest gate
           instructions:
             files:
@@ -635,7 +635,7 @@ milestones:
           verification:
           - sh scripts/check-ci-local.sh
         - id: RDO-PROFILE-001-T2
-          status: open
+          status: done
           title: Require a comment on each unsafe block
           instructions:
             files:
@@ -644,7 +644,7 @@ milestones:
           verification:
           - sh scripts/check-ci-local.sh
         - id: RDO-PROFILE-001-T3
-          status: open
+          status: done
           title: Test the fallbacks against the profile and warn on an off gate
           instructions:
             files:
@@ -653,7 +653,7 @@ milestones:
           verification:
           - sh scripts/check-ci-local.sh
       - id: RDO-RETAIN-001
-        status: open
+        status: done
         title: Keep Tauri bundles for one day
         decision: >-
           In the context of Tauri bundles uploaded as Actions artifacts,
@@ -672,7 +672,7 @@ milestones:
         - CI-041
         tasks:
         - id: RDO-RETAIN-001-T1
-          status: open
+          status: done
           title: Set retention-days to 1
           instructions:
             files:
@@ -680,7 +680,7 @@ milestones:
           verification:
           - sh scripts/check-ci-local.sh
       - id: RDO-CMN-004
-        status: open
+        status: done
         title: Move to commondevops v6.31.0 and correct stale text
         overview:
           problem: >-
@@ -696,7 +696,7 @@ milestones:
         - CI-034
         tasks:
         - id: RDO-CMN-004-T1
-          status: open
+          status: done
           title: Move the pin and fix the text
           instructions:
             files:
