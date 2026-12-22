@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run one gate of rust-quality in the current directory.
-# Usage: rust-gate.sh toolchain|msrv|fmt|clippy|coverage|audit|deny|machete|semver|mutation|miri
+# Usage: rust-gate.sh toolchain|msrv|fmt|clippy|coverage|doctest|audit|deny|machete|semver|mutation|miri
 #
 # Env:
 #   RUST_TOOLCHAIN   toolchain for a caller without a toolchain file
@@ -142,6 +142,19 @@ coverage() {
 	fi
 }
 
+# RUST-TEST-001. cargo llvm-cov on stable runs no doctest, so run them here.
+doctest() {
+	local libraries
+	libraries="$(cargo metadata --no-deps --format-version 1 | jq '[
+		.workspace_members as $members | .packages[] | select(.id as $id | $members | index($id))
+		| .targets[] | select(any(.kind[]; IN("lib", "rlib", "dylib", "proc-macro")))] | length')"
+	if [[ "${libraries}" -eq 0 ]]; then
+		echo "RUST-TEST-001: the workspace has no library target, so it has no doctest to run"
+		return 0
+	fi
+	cargo test --doc --workspace --locked "${FEATURES[@]}"
+}
+
 semver() {
 	local args=()
 	rustup toolchain install "${SEMVER_TOOLCHAIN}" --profile minimal --no-self-update
@@ -217,9 +230,11 @@ msrv) msrv ;;
 fmt) cargo fmt --all --check ;;
 clippy)
 	warn_features
-	cargo clippy --workspace --all-targets --locked "${FEATURES[@]}" -- -D warnings
+	# RUST-SEC-001: on top of the caller's lints, each unsafe block names its invariant.
+	cargo clippy --workspace --all-targets --locked "${FEATURES[@]}" -- -D warnings -W clippy::undocumented_unsafe_blocks
 	;;
 coverage) coverage ;;
+doctest) doctest ;;
 audit) cargo audit ;;
 deny) cargo deny --workspace --locked "${FEATURES[@]}" check ;;
 machete) cargo machete ;;
@@ -227,7 +242,7 @@ semver) semver ;;
 mutation) mutation ;;
 miri) miri ;;
 *)
-	echo "usage: rust-gate.sh toolchain|msrv|fmt|clippy|coverage|audit|deny|machete|semver|mutation|miri" >&2
+	echo "usage: rust-gate.sh toolchain|msrv|fmt|clippy|coverage|doctest|audit|deny|machete|semver|mutation|miri" >&2
 	exit 2
 	;;
 esac

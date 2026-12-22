@@ -31,7 +31,7 @@ jobs:
       modules: raw
 
   # A signed build runs without the npm cache. The key is a placeholder, and the
-  # fixture signs nothing.
+  # stand-in writes a placeholder .sig for each bundle, which the job requires.
   tauri-signed:
     permissions:
       contents: read

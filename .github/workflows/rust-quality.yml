@@ -112,7 +112,7 @@ jobs:
 
       - name: Check out the pinned rust profile
         if: env.HAS_GUARDRAILS_TOKEN == 'true'
-        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd # v6.30.0
+        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
         with:
           token: ${{ secrets.guardrails_token }}
           sparse_checkout: rust/profile.thresholds.yml
@@ -144,7 +144,11 @@ jobs:
         run: |
           set -euo pipefail
           tools=(cargo-llvm-cov cargo-audit cargo-deny)
-          if [ "${MACHETE}" = "true" ]; then tools+=(cargo-machete); fi
+          if [ "${MACHETE}" = "true" ]; then
+            tools+=(cargo-machete)
+          else
+            echo "::warning::RUST-BUILD-003: run_machete is false, so unused dependencies are not checked"
+          fi
           if [ "${SEMVER}" = "true" ]; then tools+=(cargo-semver-checks); fi
           bash "${GITHUB_WORKSPACE}/.rustdevops/scripts/install-cargo-tools.sh" "${tools[@]}"
 
@@ -158,6 +162,9 @@ jobs:
         env:
           COVERAGE_LINES: ${{ inputs.coverage_lines }}
         run: bash "${GATE}" coverage
+
+      - name: Doctests
+        run: bash "${GATE}" doctest
 
       - name: Audit
         run: bash "${GATE}" audit

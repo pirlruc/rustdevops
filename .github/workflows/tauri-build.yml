@@ -181,4 +181,4 @@ jobs:
           name: ${{ inputs.artifact_name }}
           path: ${{ inputs.frontend_directory }}/${{ inputs.bundle_path }}
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
