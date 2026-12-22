@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Pins commondevops v6.30.0 (CI-034). The `checkout-guardrails` action in the reusables is unchanged from v6.29.0, so callers see no difference.
+
 ## [1.7.0] - 2026-12-21
 
 ### Stricter gates
