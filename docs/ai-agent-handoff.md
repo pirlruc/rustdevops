@@ -9,7 +9,7 @@ Reusable Rust quality and Tauri Linux bundle workflows. Callers pin a commit or 
 | Published tag | 1.7.0. Read the commit with `git rev-list -n1 1.6.0` |
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
-| commondevops | v6.29.0 (`a67a2a71f9af7da3cea06e3ed1aed2aa25925a44`) |
+| commondevops | v6.30.0 (`08a55ed9c9ecd14e9b76ddc9fd5b920876e8b2fd`) |
 
 ## Commands
 
@@ -52,3 +52,5 @@ The scaffold sync rewrites `scripts/check-submodule-pins.sh`: it drops the scaff
 The default branch requires `required / aggregate`, so every failed job blocks a merge. A new job in `ci.yml` goes into its `needs`, or `check_workflow_jobs` fails.
 
 *Last updated: 2026-12-21. Wave 13: 1.7.0, commondevops v6.29.0.*
+
+*Last updated: 2026-12-22. Wave 15: commondevops v6.30.0 on `main`, no release (the `checkout-guardrails` action the reusables use is unchanged).*
