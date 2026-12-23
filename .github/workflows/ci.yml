@@ -17,9 +17,9 @@ jobs:
   pins:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
 
   ops:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -29,9 +29,9 @@ jobs:
       actions: read
       security-events: write
       id-token: write
-    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/ops-repo-ci.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
       shell_scripts: scripts/*.sh scripts/test/*.sh
       # The ci-lint image has no git, and gitleaks reads the history.
       mount_runner_git: true
@@ -39,6 +39,7 @@ jobs:
       check_schedule_liveness: true
       check_workflow_policy: true
       check_workflow_jobs: true
+      check_vendored_copies: true
       pinned_link_lint: true
     secrets:
       repo_token: ${{ secrets.SCORECARD_TOKEN }}
@@ -47,9 +48,9 @@ jobs:
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
       # The checker of the pin judges the pull request, not the copy in it (CI-034).
       pinned_script: true
 
@@ -57,10 +58,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: 080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -69,7 +70,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       languages: rust,actions
 
@@ -105,6 +106,7 @@ jobs:
       - name: Run the tests
         run: |
           set -euo pipefail
+          bash scripts/test/devops-ref-guard.test.sh
           bash scripts/test/tauri-bundles.test.sh
           bash scripts/test/rust-gate.test.sh
 
@@ -120,7 +122,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pirlruc/commondevops/.github/actions/checkout-guardrails@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+      - uses: pirlruc/commondevops/.github/actions/checkout-guardrails@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
         with:
           token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
           sparse_checkout: rust/profile.thresholds.yml
@@ -141,6 +143,6 @@ jobs:
       - gate-tests
       - profile
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       results: ${{ toJSON(needs) }}

@@ -6,10 +6,10 @@ Reusable Rust quality and Tauri Linux bundle workflows. Callers pin a commit or 
 
 | Item | Value |
 |------|-------|
-| Published tag | 1.8.0. Read the commit with `git rev-list -n1 1.8.0` |
+| Published tag | 1.9.0. Read the commit with `git rev-list -n1 1.9.0` |
 | guardrails | 1.23.0 (`dbf920f7bdf22f763221895a05be995aa1bb6bc5`) |
 | github-scaffold | 1.23.0 (`6147210a9d803e4d94833f325843cd50dc27fa9b`), archetype `infra` |
-| commondevops | v6.31.0 (`080d079a8e18be2ee4fb617e5204cc9a5368a6e1`) |
+| commondevops | v6.33.0 (`f7932e71ccde0323e83423dc58a2633d8d1a6341`). The seven suppression files in `scripts/` are its copies; re-vendor them with every pin move (`check_vendored_copies`) |
 
 ## Commands
 
@@ -57,4 +57,6 @@ The Rust complexity limit (`max_cyclomatic_complexity`) has no tool until guardr
 
 Docker Desktop shares only the home folder: helper files for a container go under `~/.cache`, not `/tmp`.
 
-*Last updated: 2026-12-22. Wave 18: 1.8.0, commondevops v6.31.0, doctests, unsafe comments, 1-day bundles.*
+Every reusable tests `devops_ref` in the step "Require an immutable devops_ref (CI-034)" before its checkout. `scripts/test/devops-ref-guard.test.sh` runs the step of each workflow, so a new reusable needs the same step.
+
+*Last updated: 2026-12-23. Wave 21: 1.9.0, commondevops v6.33.0, devops_ref guard.*

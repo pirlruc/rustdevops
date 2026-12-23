@@ -21,6 +21,7 @@ echo "==> fallback floors equal the pinned profile (CI-022)"
 bash scripts/test/profile-drift.sh
 
 echo "==> script tests and injected faults (CI-035)"
+bash scripts/test/devops-ref-guard.test.sh
 bash scripts/test/tauri-bundles.test.sh
 docker build -q -t rustdevops-local - >/dev/null <<'IMAGE'
 FROM rust:1.89.0-trixie@sha256:57407b378b2b6e07b48a6135a20c87cc22ea6e249c0acf6cb1833ead3cf116e9

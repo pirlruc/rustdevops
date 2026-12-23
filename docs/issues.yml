@@ -705,3 +705,69 @@ milestones:
             - docs/ai-agent-handoff.md
           verification:
           - sh scripts/check-ci-local.sh
+      - id: RDO-VENDOR-001
+        status: done
+        title: Re-vendor the suppression checker from the pinned commondevops
+        decision: In the context of the local verifier that runs scripts/check_suppressions.py, facing
+          a v6.20.1 copy while CI runs the checker of the commondevops pin, we decided to re-vendor
+          the seven files from the current pin with their header, to achieve a local verdict equal
+          to the CI verdict, accepting a re-vendor with every pin move.
+        overview:
+          problem: check_suppressions.py and the six suppression_*.py modules name commondevops v6.20.1,
+            while the workflows pin a later release whose suppression-diff job runs the pinned checker.
+            The newer checker reads, for example, a citation on the line above in formats without
+            trailing comments; the local copy does not, so a local run and CI can disagree.
+          goal: Each vendored file equals the file at the commondevops pin apart from its Vendored-from
+            header.
+        acceptance_criteria:
+          - Each of the seven files equals scripts/<file> at the commondevops pin apart from the header
+          - The header names that tag and its full SHA
+          - The local CI passes
+        guardrail_refs:
+          - CI-008
+          - CI-034
+        tasks:
+          - id: RDO-VENDOR-001-T1
+            status: done
+            title: Copy the seven suppression files from the commondevops pin
+            instructions:
+              files:
+                - scripts/check_suppressions.py
+                - scripts/suppression_diff.py
+                - scripts/suppression_gates.py
+                - scripts/suppression_markers.py
+                - scripts/suppression_parse.py
+                - scripts/suppression_patterns.py
+                - scripts/suppression_rules.py
+            verification:
+              - cmp of each file without its header against the pinned blob is equal
+      - id: RDO-REFGUARD-001
+        status: done
+        title: Refuse a branch name as devops_ref in every reusable
+        decision: In the context of reusables that check out their scripts at devops_ref, facing jobs
+          that ran the tip of a branch when a caller passed its name, we decided to test the ref in
+          a step before each checkout, to achieve scripts that cannot change under a pinned caller,
+          accepting that a caller which passes a branch name now fails.
+        overview:
+          problem: 'The reusables checked out this repository at devops_ref without a test of its
+            form, so devops_ref: main ran whatever the branch held, in a job that can read the guardrails
+            token.'
+          goal: A full commit SHA or a release tag passes, and any other value stops the job before
+            the checkout.
+        acceptance_criteria:
+          - Each job that checks out devops_ref tests it first
+          - A branch name, a short SHA and an empty value fail
+          - A test runs the step of each workflow and fails when one has none
+        guardrail_refs:
+          - CI-034
+          - CI-035
+        tasks:
+          - id: RDO-REFGUARD-001-T1
+            status: done
+            title: Add the guard step and its test
+            instructions:
+              files:
+                - .github/workflows/
+                - scripts/test/devops-ref-guard.test.sh
+            verification:
+              - devops-ref-guard.test.sh passes, and fails on the previous workflows

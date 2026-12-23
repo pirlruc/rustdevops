@@ -90,14 +90,31 @@ jobs:
           # The API check reads the previous release from the history.
           fetch-depth: ${{ !inputs.run_semver_checks && 1 || 0 }}
 
-      - name: Require devops_ref for cross-repo callers
+      - name: Require an immutable devops_ref (CI-034)
         env:
           REF: ${{ inputs.devops_ref }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [ "${REPO}" != "pirlruc/rustdevops" ] && [ -z "${REF}" ]; then
-            echo "CI-034: pass devops_ref equal to the uses pin" >&2
+          if [ -z "${REF}" ]; then
+            if [ "${REPO}" != "pirlruc/rustdevops" ]; then
+              echo "CI-034: pass devops_ref equal to the uses pin" >&2
+              exit 1
+            fi
+            exit 0
+          fi
+          # A branch can move under a pinned caller, so its name is refused.
+          ok=no
+          case "${REF}" in
+            *[!0-9a-f]*) ;;
+            *) if [ "${#REF}" -eq 40 ]; then ok=yes; fi ;;
+          esac
+          case "${REF}" in
+            *[!0-9.]*) ;;
+            [0-9]*.[0-9]*.[0-9]*) ok=yes ;;
+          esac
+          if [ "${ok}" != yes ]; then
+            echo "CI-034: devops_ref must be a full commit SHA or a release tag, not '${REF}'" >&2
             exit 1
           fi
 
@@ -112,7 +129,7 @@ jobs:
 
       - name: Check out the pinned rust profile
         if: env.HAS_GUARDRAILS_TOKEN == 'true'
-        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@080d079a8e18be2ee4fb617e5204cc9a5368a6e1 # v6.31.0
+        uses: pirlruc/commondevops/.github/actions/checkout-guardrails@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
         with:
           token: ${{ secrets.guardrails_token }}
           sparse_checkout: rust/profile.thresholds.yml

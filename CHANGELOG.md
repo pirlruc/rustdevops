@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-23
+
+### Stricter gates
+
+This case passed before and now fails. Check it before you move the pin:
+
+- Each reusable stops when `devops_ref` is not a full commit SHA or a release tag (`X.Y.Z`). A branch name such as `main` ran the scripts of whatever the branch held (CI-034, RDO-REFGUARD-001).
+
+### Changed
+
+- Pins commondevops v6.33.0. The seven files of the suppression checker are the copies of that release, and `check_vendored_copies` compares them on each pull request (RDO-VENDOR-001).
+
 ## [1.8.0] - 2026-12-22
 
 ### Stricter gates
