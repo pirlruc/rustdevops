@@ -75,14 +75,31 @@ jobs:
           token: ${{ secrets.checkout_token || github.token }}
           persist-credentials: false
 
-      - name: Require devops_ref for cross-repo callers
+      - name: Require an immutable devops_ref (CI-034)
         env:
           REF: ${{ inputs.devops_ref }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [ "${REPO}" != "pirlruc/rustdevops" ] && [ -z "${REF}" ]; then
-            echo "CI-034: pass devops_ref equal to the uses pin" >&2
+          if [ -z "${REF}" ]; then
+            if [ "${REPO}" != "pirlruc/rustdevops" ]; then
+              echo "CI-034: pass devops_ref equal to the uses pin" >&2
+              exit 1
+            fi
+            exit 0
+          fi
+          # A branch can move under a pinned caller, so its name is refused.
+          ok=no
+          case "${REF}" in
+            *[!0-9a-f]*) ;;
+            *) if [ "${#REF}" -eq 40 ]; then ok=yes; fi ;;
+          esac
+          case "${REF}" in
+            *[!0-9.]*) ;;
+            [0-9]*.[0-9]*.[0-9]*) ok=yes ;;
+          esac
+          if [ "${ok}" != yes ]; then
+            echo "CI-034: devops_ref must be a full commit SHA or a release tag, not '${REF}'" >&2
             exit 1
           fi
 
